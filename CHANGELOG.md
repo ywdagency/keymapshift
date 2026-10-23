@@ -4,7 +4,7 @@
 
 ## 0.2.1 — 2026-10-22
 
-Build 4 adds session input-source restoration alongside explicit application layout rules. See [release notes](docs/releases/0.2.1.md).
+Published build 4 as a signed, notarized universal prerelease with session input-source restoration alongside explicit application layout rules. See [release notes and downloads](https://github.com/ywdagency/typeswitch/releases/tag/v0.2.1).
 
 ### Added
 
@@ -12,7 +12,7 @@ Build 4 adds session input-source restoration alongside explicit application lay
 
 ### Verification
 
-- All 210 Swift tests and 15 Python tooling tests pass. The owner reports that the current app behaves as expected; detailed real-app compatibility checks and Intel execution remain unverified.
+- All 210 Swift tests and 15 Python tooling tests pass. The downloaded DMG passed checksum, source-revision, metadata, resource, license, architecture, signature, ticket, and Gatekeeper checks. The owner reports that the current app behaves as expected; detailed real-app compatibility checks and Intel execution remain unverified.
 
 ## 0.2.0 — 2026-10-22
 
