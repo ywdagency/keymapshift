@@ -4,7 +4,7 @@
 
 ## 0.2.0 — 2026-10-22
 
-Build 3 adds application layout rules and fixes Accessibility discovery stalls.
+Published build 3 as a signed, notarized universal prerelease with application layout rules and the Accessibility discovery stall fix. See [release notes and downloads](https://github.com/ywdagency/typeswitch/releases/tag/v0.2.0).
 
 ### Added
 
