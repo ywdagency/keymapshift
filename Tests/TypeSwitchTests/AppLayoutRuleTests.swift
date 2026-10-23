@@ -80,6 +80,142 @@ func changingOrRemovingARuleDoesNotSwitchUntilTheNextWindowTransition() {
     #expect(policy.sourceToSelect(bundleID: resolveRule.bundleID, window: 3, rules: [], isSensitive: false) == nil)
 }
 
+@Test
+func returningFromResolveRestoresTheOtherApplicationsSource() {
+    var policy = AppLayoutActivationPolicy<Int>()
+    let other = "com.example.Editor"
+    let rules = [resolveRule]
+    #expect(policy.sourceToSelect(bundleID: other, window: nil, rules: rules, isSensitive: false,
+                                 applyRule: false, currentSourceID: "ru") == nil)
+    #expect(policy.shouldObserve(bundleID: other, rules: rules))
+    #expect(policy.sourceToSelect(bundleID: resolveRule.bundleID, window: 1, rules: rules,
+                                 isSensitive: false, currentSourceID: "ru") == resolveRule.sourceID)
+    policy.rememberSource(resolveRule.sourceID, for: resolveRule.bundleID)
+    #expect(policy.sourceToSelect(bundleID: other, window: 2, rules: rules, isSensitive: false,
+                                 currentSourceID: resolveRule.sourceID) == "ru")
+    policy.rememberSource("ru", for: other)
+    #expect(policy.sourceToSelect(bundleID: other, window: 2, rules: rules, isSensitive: false,
+                                 currentSourceID: "ru") == nil)
+}
+
+@Test
+func returnSourceSurvivesAnActivationWithoutAWindow() {
+    var policy = AppLayoutActivationPolicy<Int>()
+    let rules = [resolveRule]
+    _ = policy.sourceToSelect(bundleID: "editor", window: 1, rules: rules, isSensitive: false,
+                              applyRule: false, currentSourceID: "ru")
+    _ = policy.sourceToSelect(bundleID: resolveRule.bundleID, window: 2, rules: rules, isSensitive: false,
+                              currentSourceID: "ru")
+    policy.rememberSource("en", for: resolveRule.bundleID)
+    #expect(policy.sourceToSelect(bundleID: "editor", window: nil, rules: rules, isSensitive: false,
+                                 currentSourceID: "en") == nil)
+    #expect(policy.sourceToSelect(bundleID: "editor", window: 1, rules: rules, isSensitive: false,
+                                 currentSourceID: "en") == "ru")
+}
+
+@Test
+func manualSourceChangesBelongToTheirAppAndExplicitRulesTakePriority() {
+    var policy = AppLayoutActivationPolicy<Int>()
+    let rules = [resolveRule]
+    _ = policy.sourceToSelect(bundleID: "editor", window: 1, rules: rules, isSensitive: false,
+                              applyRule: false, currentSourceID: "ru")
+    policy.rememberSource("ua", for: "editor")
+    _ = policy.sourceToSelect(bundleID: resolveRule.bundleID, window: 2, rules: rules, isSensitive: false,
+                              currentSourceID: "ua")
+    policy.rememberSource("ru", for: resolveRule.bundleID)
+    #expect(policy.sourceToSelect(bundleID: resolveRule.bundleID, window: 2, rules: rules,
+                                 isSensitive: false, currentSourceID: "ru") == nil)
+    #expect(policy.sourceToSelect(bundleID: "editor", window: 1, rules: rules, isSensitive: false,
+                                 currentSourceID: "ru") == "ua")
+    policy.rememberSource("ua", for: "editor")
+    #expect(policy.sourceToSelect(bundleID: resolveRule.bundleID, window: 2, rules: rules,
+                                 isSensitive: false, currentSourceID: "ua") == resolveRule.sourceID)
+}
+
+@Test
+func unconfiguredAppWindowChangesKeepTheCurrentManualSource() {
+    var policy = AppLayoutActivationPolicy<Int>()
+    _ = policy.sourceToSelect(bundleID: "editor", window: 1, rules: [resolveRule], isSensitive: false,
+                              applyRule: false, currentSourceID: "ru")
+    // The keyboard-source notification may not have arrived before a new window.
+    #expect(policy.sourceToSelect(bundleID: "editor", window: 2, rules: [resolveRule], isSensitive: false,
+                                 currentSourceID: "ua") == nil)
+    _ = policy.sourceToSelect(bundleID: resolveRule.bundleID, window: 3, rules: [resolveRule],
+                              isSensitive: false, currentSourceID: "ua")
+    #expect(policy.sourceToSelect(bundleID: "editor", window: 2, rules: [resolveRule], isSensitive: false,
+                                 currentSourceID: "en") == "ua")
+}
+
+@Test
+func delayedSourceNotificationsCannotOverwriteTheOutgoingApp() {
+    var policy = AppLayoutActivationPolicy<Int>()
+    _ = policy.sourceToSelect(bundleID: "editor", window: 1, rules: [resolveRule], isSensitive: false,
+                              applyRule: false, currentSourceID: "ru")
+    // The frontmost app has changed, but its window activation is still queued.
+    policy.rememberSource("en", for: resolveRule.bundleID)
+    _ = policy.sourceToSelect(bundleID: resolveRule.bundleID, window: 2, rules: [resolveRule],
+                              isSensitive: false, currentSourceID: "en")
+    #expect(policy.sourceToSelect(bundleID: "editor", window: 1, rules: [resolveRule], isSensitive: false,
+                                 currentSourceID: "en") == "ru")
+}
+
+@Test
+func rememberedSourceRefusalsAreConsumedWithoutDelayedRestoration() {
+    var policy = AppLayoutActivationPolicy<Int>()
+    _ = policy.sourceToSelect(bundleID: "editor", window: 1, rules: [resolveRule], isSensitive: false,
+                              applyRule: false, currentSourceID: "ru")
+    _ = policy.sourceToSelect(bundleID: resolveRule.bundleID, window: 2, rules: [resolveRule],
+                              isSensitive: false, currentSourceID: "ru")
+    #expect(policy.sourceToSelect(bundleID: "editor", window: 1, rules: [resolveRule], isSensitive: true,
+                                 currentSourceID: "en") == nil)
+    #expect(policy.sourceToSelect(bundleID: "editor", window: 1, rules: [resolveRule], isSensitive: false,
+                                 currentSourceID: "en") == nil)
+}
+
+@Test
+func firstVisitAndBaselineRefreshNeverRestoreAnUnknownOrOldSource() {
+    var policy = AppLayoutActivationPolicy<Int>()
+    #expect(!policy.shouldObserve(bundleID: "editor", rules: [resolveRule]))
+    #expect(policy.sourceToSelect(bundleID: "editor", window: nil, rules: [resolveRule], isSensitive: false,
+                                 currentSourceID: "ru") == nil)
+    #expect(policy.shouldObserve(bundleID: "editor", rules: [resolveRule]))
+    #expect(policy.sourceToSelect(bundleID: "editor", window: 1, rules: [resolveRule], isSensitive: false,
+                                 applyRule: false, currentSourceID: "ua") == nil)
+    _ = policy.sourceToSelect(bundleID: resolveRule.bundleID, window: 2, rules: [resolveRule],
+                              isSensitive: false, currentSourceID: "ua")
+    #expect(policy.sourceToSelect(bundleID: "editor", window: 1, rules: [resolveRule], isSensitive: false,
+                                 currentSourceID: "en") == "ua")
+}
+
+@Test
+func removingAllRulesClearsSessionMemoryAndDisablesRestoration() {
+    var policy = AppLayoutActivationPolicy<Int>()
+    _ = policy.sourceToSelect(bundleID: "editor", window: 1, rules: [resolveRule], isSensitive: false,
+                              applyRule: false, currentSourceID: "ru")
+    #expect(policy.sourceToSelect(bundleID: "editor", window: 1, rules: [], isSensitive: false,
+                                 applyRule: false, currentSourceID: "en") == nil)
+    policy.rememberSource("ua", for: "editor")
+    #expect(!policy.shouldObserve(bundleID: "editor", rules: [resolveRule]))
+    _ = policy.sourceToSelect(bundleID: resolveRule.bundleID, window: 2, rules: [resolveRule],
+                              isSensitive: false, currentSourceID: "en")
+    #expect(policy.sourceToSelect(bundleID: "editor", window: 1, rules: [resolveRule], isSensitive: false,
+                                 currentSourceID: "en") == nil)
+}
+
+@Test
+func sourceMemoryIsBoundedAndDoesNotRetainEmptySourceIDs() {
+    var policy = AppLayoutActivationPolicy<Int>()
+    for index in 0..<129 {
+        _ = policy.sourceToSelect(bundleID: "app.\(index)", window: index, rules: [resolveRule],
+                                  isSensitive: false, currentSourceID: "ru")
+    }
+    #expect(!policy.shouldObserve(bundleID: "app.0", rules: [resolveRule]))
+    #expect(policy.shouldObserve(bundleID: "app.128", rules: [resolveRule]))
+    _ = policy.sourceToSelect(bundleID: "empty", window: 200, rules: [resolveRule],
+                              isSensitive: false, currentSourceID: "")
+    #expect(!policy.shouldObserve(bundleID: "empty", rules: [resolveRule]))
+}
+
 @Test @MainActor
 func coordinatorCreatesAndEditsAppLayoutRulesWithoutAffectingIgnoredApps() throws {
     let fixture = IsolatedUserDefaults()

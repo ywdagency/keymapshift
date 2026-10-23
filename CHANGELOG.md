@@ -2,6 +2,18 @@
 
 ## Unreleased
 
+## 0.2.1 — 2026-10-22
+
+Build 4 adds session input-source restoration alongside explicit application layout rules. See [release notes](docs/releases/0.2.1.md).
+
+### Added
+
+- Restore an unconfigured application's last input source when returning from an app such as Resolve. Explicit App Layouts rules take priority, manual language changes remain possible, and the bounded source cache stays in process memory only while at least one rule exists.
+
+### Verification
+
+- All 210 Swift tests and 15 Python tooling tests pass. The owner reports that the current app behaves as expected; detailed real-app compatibility checks and Intel execution remain unverified.
+
 ## 0.2.0 — 2026-10-22
 
 Published build 3 as a signed, notarized universal prerelease with application layout rules and the Accessibility discovery stall fix. See [release notes and downloads](https://github.com/ywdagency/typeswitch/releases/tag/v0.2.0).

@@ -40,6 +40,8 @@ Statuses:
 
 Application layout rules have automated coverage for window-transition deduplication, background/no-window refusal, manual language override, source availability, persistence, and removal. Actual window notification delivery in DaVinci Resolve remains untested. Manual verification must cover returning to an already-running Resolve window, opening/restoring a window, a background launch without an active window, and manually changing the language until the next window transition. These checks concern input-source selection; they do not establish text-rewrite compatibility.
 
+Session source restoration has automated coverage for editor (Russian) → Resolve (English rule) → editor (Russian), manual changes in either app, delayed source notifications, no-window transitions, sensitive-context refusal, unavailable sources, baseline refresh, and cache clearing/bounds. The corresponding real-app round trip remains untested. Also verify that manual source changes in an unconfigured app survive switching between its windows, while Resolve's explicit rule runs again on its next window activation.
+
 | App | Control | Flow | Expected | Actual | Status | Notes |
 | --- | --- | --- | --- | --- | --- | --- |
 | TypeSwitch Test Host | AppKit `NSTextField` | Dictionary auto-fix | Rewrite `ghbdtn ` to `привет ` | Not run | untested | First controlled single-line target. |

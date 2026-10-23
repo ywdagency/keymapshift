@@ -92,7 +92,8 @@ final class LayoutCoordinator {
         startObservingInputSourceChanges()
         startObservingPermissionChanges()
         appWindowMonitor.shouldObserve = { [weak self] bundleID in
-            self?.appModel.appLayoutRules.contains { $0.bundleID == bundleID } == true
+            guard let self else { return false }
+            return self.appLayoutActivationPolicy.shouldObserve(bundleID: bundleID, rules: self.appModel.appLayoutRules)
         }
         appWindowMonitor.onFocus = { [weak self] activation, applyRule in
             self?.handleAppWindowActivation(activation, applyRule: applyRule)
@@ -318,20 +319,26 @@ final class LayoutCoordinator {
     }
 
     private func handleAppWindowActivation(_ activation: AppWindowActivation, applyRule: Bool) {
+        let currentSourceID = inputSourceController.currentSourceIdentifier()
         guard let sourceID = appLayoutActivationPolicy.sourceToSelect(
             bundleID: activation.bundleID, window: activation.window,
-            rules: appModel.appLayoutRules, isSensitive: activation.isSensitive, applyRule: applyRule
-        ), let window = activation.window, window.isCurrent() else { return }
+            rules: appModel.appLayoutRules, isSensitive: activation.isSensitive, applyRule: applyRule,
+            currentSourceID: currentSourceID
+        ), sourceID != currentSourceID,
+           let window = activation.window, window.isCurrent() else { return }
         invalidateCorrectionUndo()
         _ = bufferManager.consume(.reset)
         languageSwitchEvidence.reset()
         appModel.pendingLearningCandidate = nil
         if inputSourceController.switchToSource(identifier: sourceID) {
+            rememberCurrentAppSource()
             inputSourceChanges.observe(inputSourceController.currentSourceIdentifier())
             inputMonitor.refreshKeyboardLayout()
             appModel.appLayoutRuleMessage = nil
         } else {
-            appModel.appLayoutRuleMessage = "The configured input source is unavailable or could not be selected. Choose another layout."
+            if appModel.appLayoutRules.contains(where: { $0.bundleID == activation.bundleID }) {
+                appModel.appLayoutRuleMessage = "The configured input source is unavailable or could not be selected. Choose another layout."
+            }
         }
     }
 
@@ -431,6 +438,7 @@ final class LayoutCoordinator {
     }
 
     private func handleInputSourceChange() {
+        rememberCurrentAppSource()
         if let undoTargetLayout, inputSourceController.currentLayout() != undoTargetLayout {
             invalidateCorrectionUndo()
         }
@@ -445,6 +453,13 @@ final class LayoutCoordinator {
         else { return }
         appModel.preferredInputSourceIDs[layout] = sourceID
         appSettingsStore.setPreferredInputSourceID(sourceID, for: layout)
+    }
+
+    private func rememberCurrentAppSource() {
+        appLayoutActivationPolicy.rememberSource(
+            inputSourceController.currentSourceIdentifier(),
+            for: NSWorkspace.shared.frontmostApplication?.bundleIdentifier
+        )
     }
 
     private func startMonitoring() {
@@ -1008,6 +1023,7 @@ final class LayoutCoordinator {
             preferredSourceID: preferredSourceID
         )
         if didSwitch {
+            rememberCurrentAppSource()
             if inputSourceChanges.observe(inputSourceController.currentSourceIdentifier()) {
                 _ = bufferManager.consume(.reset)
                 languageSwitchEvidence.reset()

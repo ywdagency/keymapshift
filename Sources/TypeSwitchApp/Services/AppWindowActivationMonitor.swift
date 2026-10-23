@@ -26,7 +26,8 @@ struct AppWindowActivation {
     let isSensitive: Bool
 }
 
-/// Watches only window identity and control role metadata in the configured frontmost app.
+/// Watches only window identity and control role metadata in a configured or
+/// remembered frontmost app. Untracked apps emit only their bundle identity.
 /// There is no launch observer, polling, window-title access, or text collection.
 @MainActor
 final class AppWindowActivationMonitor {
@@ -38,10 +39,13 @@ final class AppWindowActivationMonitor {
     func observeFrontmostApplication(applyRule: Bool = true) {
         observation = nil
         guard let app = NSWorkspace.shared.frontmostApplication,
-              let bundleID = app.bundleIdentifier,
-              shouldObserve(bundleID), AXIsProcessTrusted()
+              let bundleID = app.bundleIdentifier
         else {
             onFocus(AppWindowActivation(bundleID: nil, window: nil, isSensitive: false), applyRule)
+            return
+        }
+        guard shouldObserve(bundleID), AXIsProcessTrusted() else {
+            onFocus(AppWindowActivation(bundleID: bundleID, window: nil, isSensitive: false), applyRule)
             return
         }
 

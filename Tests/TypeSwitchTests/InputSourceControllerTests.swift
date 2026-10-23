@@ -165,6 +165,28 @@ func unavailableAppRuleSourceDoesNotSelectASubstitute() {
     #expect(controller.currentSourceIdentifier() == AppConstants.russianSourceID)
 }
 
+@Test
+func unavailableRememberedAppSourceDoesNotFallBackOrRetryOnDuplicateFocus() throws {
+    let rule = AppLayoutRule(bundleID: "resolve", displayName: "Resolve",
+                             sourceID: AppConstants.usEnglishSourceID, sourceName: "ABC")
+    var policy = AppLayoutActivationPolicy<Int>()
+    _ = policy.sourceToSelect(bundleID: "editor", window: 1, rules: [rule], isSensitive: false,
+                              applyRule: false, currentSourceID: "removed.layout")
+    _ = policy.sourceToSelect(bundleID: "resolve", window: 2, rules: [rule], isSensitive: false,
+                              currentSourceID: "removed.layout")
+    let driver = FakeInputSourceDriver(currentIdentifier: AppConstants.usEnglishSourceID)
+    let controller = InputSourceController(driver: driver)
+    let requested = policy.sourceToSelect(bundleID: "editor", window: 1, rules: [rule], isSensitive: false,
+                                         currentSourceID: controller.currentSourceIdentifier())
+    let target = try #require(requested)
+    #expect(target == "removed.layout")
+    #expect(!controller.switchToSource(identifier: target))
+    #expect(driver.selectedIdentifiers.withLock(\.isEmpty))
+    #expect(controller.currentSourceIdentifier() == AppConstants.usEnglishSourceID)
+    #expect(policy.sourceToSelect(bundleID: "editor", window: 1, rules: [rule], isSensitive: false,
+                                 currentSourceID: controller.currentSourceIdentifier()) == nil)
+}
+
 @Test(arguments: [false, true])
 func appRuleSourceSelectionChecksFailureAndReadback(selectionSucceeds: Bool) {
     let driver = FakeInputSourceDriver(currentIdentifier: AppConstants.russianSourceID)
