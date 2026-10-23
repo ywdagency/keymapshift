@@ -6,6 +6,8 @@ private final class FakeInputSourceDriver: InputSourceDriving {
     var currentIdentifier: Locked<String?>
     var availableOptions: [InputSourceOption]
     var selectedIdentifiers: Locked<[String]>
+    var selectionSucceeds = true
+    var selectionChangesSource = true
 
     init(currentIdentifier: String?, availableIdentifiers: [String] = [AppConstants.usEnglishSourceID, AppConstants.russianSourceID]) {
         self.currentIdentifier = Locked(currentIdentifier)
@@ -23,8 +25,10 @@ private final class FakeInputSourceDriver: InputSourceDriving {
 
     func selectSource(identifier: String) -> Bool {
         selectedIdentifiers.withLock { $0.append(identifier) }
-        currentIdentifier.withLock { $0 = identifier }
-        return true
+        if selectionSucceeds && selectionChangesSource {
+            currentIdentifier.withLock { $0 = identifier }
+        }
+        return selectionSucceeds
     }
 }
 
@@ -140,4 +144,33 @@ func unavailableInputSourceStillInvalidatesTypingOnce() {
     let sources: [String?] = [AppConstants.usEnglishSourceID, nil, nil, AppConstants.usEnglishSourceID]
     let resets = sources.map { changes.observe($0) }
     #expect(resets == [true, true, false, true])
+}
+
+@Test
+func appRuleSelectsExactSourceAndPreservesAnAlreadySelectedSource() {
+    let driver = FakeInputSourceDriver(currentIdentifier: AppConstants.russianSourceID,
+                                      availableIdentifiers: ["custom.layout", AppConstants.russianSourceID])
+    let controller = InputSourceController(driver: driver)
+    #expect(controller.switchToSource(identifier: "custom.layout"))
+    #expect(controller.switchToSource(identifier: "custom.layout"))
+    #expect(driver.selectedIdentifiers.withLock { $0 } == ["custom.layout"])
+}
+
+@Test
+func unavailableAppRuleSourceDoesNotSelectASubstitute() {
+    let driver = FakeInputSourceDriver(currentIdentifier: AppConstants.russianSourceID)
+    let controller = InputSourceController(driver: driver)
+    #expect(!controller.switchToSource(identifier: "unavailable.layout"))
+    #expect(driver.selectedIdentifiers.withLock(\.isEmpty))
+    #expect(controller.currentSourceIdentifier() == AppConstants.russianSourceID)
+}
+
+@Test(arguments: [false, true])
+func appRuleSourceSelectionChecksFailureAndReadback(selectionSucceeds: Bool) {
+    let driver = FakeInputSourceDriver(currentIdentifier: AppConstants.russianSourceID)
+    driver.selectionSucceeds = selectionSucceeds
+    driver.selectionChangesSource = false
+    let controller = InputSourceController(driver: driver)
+    #expect(!controller.switchToSource(identifier: AppConstants.usEnglishSourceID))
+    #expect(controller.currentSourceIdentifier() == AppConstants.russianSourceID)
 }

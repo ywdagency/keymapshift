@@ -6,6 +6,8 @@ TypeSwitch is a local-only macOS utility. It exists to detect wrong-layout input
 
 TypeSwitch does not send text, diagnostics, app context, or permission state over the network. The v1 implementation has no telemetry, analytics, crash upload, sync, OCR, screen recording, or remote service dependency.
 
+App Layouts rules store only the selected application's bundle identifier/display name and input-source identifier/display name in local UserDefaults. Window activation detection observes only a configured frontmost application's window identity, minimized state, and focused-control role/subrole metadata through Accessibility. It does not read window titles or text. These rules select the future input source without rewriting existing text and do not collect a history of app usage.
+
 Dictionary resources are bundled locally. The frequency lists are generated during development from third-party open word-frequency data and are not fetched by the app at runtime.
 
 Russian inflected forms are checked locally against bundled Hunspell bases, flags, and suffix conditions. This recognition does not query the network, collect words, or change the explicit-confirmation requirement for learned corrections.

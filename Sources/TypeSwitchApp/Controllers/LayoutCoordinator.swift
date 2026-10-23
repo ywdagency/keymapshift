@@ -19,9 +19,13 @@ final class LayoutCoordinator {
     private let diagnosticsLogger: DiagnosticsLogger
     private let appSettingsStore: AppSettingsStore
     private let appPolicyStore: AppPolicyStore
+    private let appLayoutRuleStore: AppLayoutRuleStore
+    private let appWindowMonitor = AppWindowActivationMonitor()
+    private var appLayoutActivationPolicy = AppLayoutActivationPolicy<AppWindowIdentity>()
     private let soundFeedbackPlayer: SoundFeedbackPlaying
     private var hotkeyManager: HotkeyManager?
     private var bufferManager = BufferManager()
+    private var inputContinuity = InputEventContinuity(lastSequence: 0)
     private var languageSwitchEvidence = LanguageSwitchEvidenceTracker()
     private var inputSourceChanges = InputSourceChangeTracker()
     private var autoCorrectionUndoTracker = AutoCorrectionUndoTracker()
@@ -48,6 +52,7 @@ final class LayoutCoordinator {
         diagnosticsLogger: DiagnosticsLogger = DiagnosticsLogger(),
         appSettingsStore: AppSettingsStore = AppSettingsStore(),
         appPolicyStore: AppPolicyStore = AppPolicyStore(),
+        appLayoutRuleStore: AppLayoutRuleStore = AppLayoutRuleStore(),
         soundFeedbackPlayer: SoundFeedbackPlaying = SystemSoundFeedbackPlayer()
     ) {
         self.appModel = appModel
@@ -70,6 +75,7 @@ final class LayoutCoordinator {
         self.diagnosticsLogger = diagnosticsLogger
         self.appSettingsStore = appSettingsStore
         self.appPolicyStore = appPolicyStore
+        self.appLayoutRuleStore = appLayoutRuleStore
         self.soundFeedbackPlayer = soundFeedbackPlayer
     }
 
@@ -85,15 +91,23 @@ final class LayoutCoordinator {
         inputSourceChanges.observe(inputSourceController.currentSourceIdentifier())
         startObservingInputSourceChanges()
         startObservingPermissionChanges()
+        appWindowMonitor.shouldObserve = { [weak self] bundleID in
+            self?.appModel.appLayoutRules.contains { $0.bundleID == bundleID } == true
+        }
+        appWindowMonitor.onFocus = { [weak self] activation, applyRule in
+            self?.handleAppWindowActivation(activation, applyRule: applyRule)
+        }
         workspaceObservationTask = Task { @MainActor [weak self] in
             for await _ in NSWorkspace.shared.notificationCenter.notifications(named: NSWorkspace.didActivateApplicationNotification) {
                 self?.invalidateCorrectionUndo()
                 _ = self?.bufferManager.consume(.reset)
+                self?.appWindowMonitor.observeFrontmostApplication()
             }
         }
 
         installHotkeys()
         refreshPermissions()
+        appWindowMonitor.observeFrontmostApplication(applyRule: false)
         diagnosticsLogger.logTrace(
             "permissions inputMonitoring=\(appModel.permissionState.inputMonitoring.rawValue) accessibility=\(appModel.permissionState.accessibility.rawValue)"
         )
@@ -110,10 +124,14 @@ final class LayoutCoordinator {
 
     private func applyPermissionState(_ state: PermissionState) {
         let wasReady = appModel.permissionState.isReadyForManualCorrection
+        let accessibilityChanged = state.accessibility != appModel.permissionState.accessibility
         if state != appModel.permissionState {
             diagnosticsLogger.logTrace("permissions inputMonitoring=\(state.inputMonitoring.rawValue) accessibility=\(state.accessibility.rawValue)")
         }
         appModel.permissionState = state
+        if hasActivated && accessibilityChanged {
+            appWindowMonitor.observeFrontmostApplication(applyRule: false)
+        }
         if state.isReadyForManualCorrection {
             if hasActivated && appModel.operatingMode != .monitoring {
                 startMonitoring()
@@ -249,6 +267,74 @@ final class LayoutCoordinator {
         appModel.ignoredApps = appPolicyStore.allPolicies()
     }
 
+    func refreshAppLayoutRules() {
+        appModel.appLayoutRules = appLayoutRuleStore.rules()
+        refreshInputSourceOptions()
+    }
+
+    @discardableResult
+    func addAppLayoutRule(at url: URL) -> Bool {
+        let url = url.resolvingSymlinksInPath()
+        guard url.pathExtension.lowercased() == "app",
+              let bundle = Bundle(url: url), let bundleID = bundle.bundleIdentifier,
+              bundleID != AppConstants.bundleIdentifier
+        else {
+            appModel.appLayoutRuleMessage = "Choose a macOS application."
+            return false
+        }
+        // Adding the same app again must preserve the user's existing source choice.
+        if appLayoutRuleStore.rules().contains(where: { $0.bundleID == bundleID }) { return true }
+        let options = inputSourceController.availableSourceOptions()
+        guard let source = options.first(where: { $0.keyboardLayout == .usEnglish }) ?? options.first else {
+            appModel.appLayoutRuleMessage = "Add an input source in macOS Settings first."
+            return false
+        }
+        let displayName = (bundle.object(forInfoDictionaryKey: "CFBundleDisplayName") as? String)
+            ?? (bundle.object(forInfoDictionaryKey: "CFBundleName") as? String)
+            ?? url.deletingPathExtension().lastPathComponent
+        appLayoutRuleStore.upsert(AppLayoutRule(bundleID: bundleID, displayName: displayName,
+                                               sourceID: source.sourceID, sourceName: source.userFacingName))
+        appModel.appLayoutRuleMessage = nil
+        refreshAppLayoutRules()
+        appWindowMonitor.observeFrontmostApplication(applyRule: false)
+        return true
+    }
+
+    func setAppLayoutSource(_ sourceID: String, for bundleID: String) {
+        guard let source = inputSourceController.availableSourceOptions().first(where: { $0.sourceID == sourceID }),
+              var rule = appLayoutRuleStore.rules().first(where: { $0.bundleID == bundleID }) else { return }
+        rule.sourceID = source.sourceID
+        rule.sourceName = source.userFacingName
+        appLayoutRuleStore.upsert(rule)
+        appModel.appLayoutRuleMessage = nil
+        refreshAppLayoutRules()
+    }
+
+    func removeAppLayoutRule(bundleID: String) {
+        appLayoutRuleStore.remove(bundleID: bundleID)
+        appModel.appLayoutRuleMessage = nil
+        refreshAppLayoutRules()
+        appWindowMonitor.observeFrontmostApplication(applyRule: false)
+    }
+
+    private func handleAppWindowActivation(_ activation: AppWindowActivation, applyRule: Bool) {
+        guard let sourceID = appLayoutActivationPolicy.sourceToSelect(
+            bundleID: activation.bundleID, window: activation.window,
+            rules: appModel.appLayoutRules, isSensitive: activation.isSensitive, applyRule: applyRule
+        ), let window = activation.window, window.isCurrent() else { return }
+        invalidateCorrectionUndo()
+        _ = bufferManager.consume(.reset)
+        languageSwitchEvidence.reset()
+        appModel.pendingLearningCandidate = nil
+        if inputSourceController.switchToSource(identifier: sourceID) {
+            inputSourceChanges.observe(inputSourceController.currentSourceIdentifier())
+            inputMonitor.refreshKeyboardLayout()
+            appModel.appLayoutRuleMessage = nil
+        } else {
+            appModel.appLayoutRuleMessage = "The configured input source is unavailable or could not be selected. Choose another layout."
+        }
+    }
+
     @discardableResult
     func addIgnoredApp(at url: URL) -> Bool {
         let url = url.resolvingSymlinksInPath()
@@ -302,6 +388,7 @@ final class LayoutCoordinator {
         appModel.toggleAutoFixHotkey = appSettingsStore.toggleAutoFixHotkey()
         appModel.dictionaryCoverageDescription = "\(diagnosticDictionaryStore.count(for: .english).formatted()) English · \(diagnosticDictionaryStore.count(for: .russian).formatted()) Russian · \(diagnosticDictionaryStore.count(for: .ukrainian).formatted()) Ukrainian words"
         refreshIgnoredApps()
+        appModel.appLayoutRules = appLayoutRuleStore.rules()
         refreshLearnedCorrections()
         appModel.correctionExceptions = correctionExceptionStore.entries()
     }
@@ -363,7 +450,8 @@ final class LayoutCoordinator {
     private func startMonitoring() {
         diagnosticsLogger.logTrace("inputMonitor startRequested")
         inputObservationTask?.cancel()
-        let (events, continuation) = AsyncStream<MonitoredInputEvent>.makeStream()
+        inputContinuity = InputEventContinuity(lastSequence: inputMonitor.latestEventSequence())
+        let (events, continuation) = MonitoredInputEvent.makeStream()
         inputObservationTask = Task { @MainActor [weak self] in
             for await event in events {
                 guard !Task.isCancelled, let self else { return }
@@ -381,10 +469,16 @@ final class LayoutCoordinator {
         appModel.operatingMode = .monitoring
     }
 
-    private func consumeMonitoredEvent(_ monitoredEvent: MonitoredInputEvent) {
-        let event = monitoredEvent.event
+    func consumeMonitoredEvent(_ monitoredEvent: MonitoredInputEvent) {
+        let event = inputContinuity.consume(monitoredEvent, latestSequence: inputMonitor.latestEventSequence())
         switch event {
-        case .navigation, .paste, .reset, .escape, .undoCorrection:
+        case .navigation, .paste, .reset, .escape:
+            invalidateCorrectionUndo()
+            appModel.pendingLearningCandidate = nil
+            _ = bufferManager.consume(.reset)
+            languageSwitchEvidence.reset()
+            return
+        case .undoCorrection:
             appModel.pendingLearningCandidate = nil
         case .text, .delimiter, .backspace:
             refreshLearningCandidate()
@@ -403,6 +497,12 @@ final class LayoutCoordinator {
             }
         } else {
             appModel.currentContextDescription = "No focused editable text input."
+            inputContinuity.discardUntilBoundary()
+            invalidateCorrectionUndo()
+            appModel.pendingLearningCandidate = nil
+            _ = bufferManager.consume(.reset)
+            languageSwitchEvidence.reset()
+            return
         }
 
         if let bundleID = focusedSnapshot?.context.frontmostBundleID,

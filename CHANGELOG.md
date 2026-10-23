@@ -2,6 +2,23 @@
 
 ## Unreleased
 
+## 0.2.0 — 2026-10-22
+
+Build 3 adds application layout rules and fixes Accessibility discovery stalls.
+
+### Added
+
+- App Layouts settings associate applications with exact enabled input sources. Rules run on window activation, preserve subsequent manual language changes until the next activation, and skip secure/password and terminal contexts. Settings remain local and independent of Ignored Apps.
+
+### Fixed
+
+- Inspect only the focused control during input instead of searching descendants, including when the focused field is empty. Limit each Accessibility request to 20 ms and share a 40 ms inspection deadline; discard incomplete snapshots and back off unresponsive applications for 500 ms.
+- Bound pending input to 128 events. Sequence gaps, excessive backlog, and failed context inspection discard the interrupted token through the next delimiter, preventing a partial token from becoming a rewrite candidate.
+
+### Verification
+
+- All 200 Swift tests pass, including focused regression coverage for AX deadlines, empty fields, incomplete safety metadata, application rules, and input continuity. Broader real-app typing and window-notification compatibility remain unverified.
+
 ## 0.1.0 — 2026-10-13
 
 Published the first signed, notarized universal macOS DMG as an experimental prerelease (build 2). See [release notes and downloads](https://github.com/ywdagency/typeswitch/releases/tag/v0.1.0).

@@ -5,6 +5,7 @@ import UniformTypeIdentifiers
 struct SettingsView: View {
     private enum Page: String, CaseIterable, Identifiable {
         case general
+        case appLayouts
         case ignoredApps
         case exceptions
         case about
@@ -14,6 +15,7 @@ struct SettingsView: View {
         var title: String {
             switch self {
             case .general: "General"
+            case .appLayouts: "App Layouts"
             case .ignoredApps: "Ignored Apps"
             case .exceptions: "Exceptions"
             case .about: "About"
@@ -23,6 +25,7 @@ struct SettingsView: View {
         var icon: String {
             switch self {
             case .general: "gearshape"
+            case .appLayouts: "keyboard"
             case .ignoredApps: "nosign.app"
             case .exceptions: "text.badge.minus"
             case .about: "info.circle"
@@ -45,6 +48,8 @@ struct SettingsView: View {
             switch selectedPage ?? .general {
             case .general:
                 GeneralSettingsView(appModel: appModel, coordinator: coordinator)
+            case .appLayouts:
+                AppLayoutsSettingsView(appModel: appModel, coordinator: coordinator)
             case .ignoredApps:
                 IgnoredAppsSettingsView(appModel: appModel, coordinator: coordinator)
             case .exceptions:

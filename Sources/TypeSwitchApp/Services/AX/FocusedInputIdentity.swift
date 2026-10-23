@@ -15,6 +15,10 @@ final class FocusedInputIdentity: @unchecked Sendable, Equatable {
     static func current() -> FocusedInputIdentity? {
         guard let frontmost = NSWorkspace.shared.frontmostApplication else { return nil }
         let application = AXUIElementCreateApplication(frontmost.processIdentifier)
+        // This exact object is also queried by the event tap during a rewrite.
+        guard AXUIElementSetMessagingTimeout(application, AXQueryBudget.messagingTimeout) == .success else {
+            return nil
+        }
         guard let focused = focusedElement(in: application) else { return nil }
         return FocusedInputIdentity(application: application, element: focused)
     }

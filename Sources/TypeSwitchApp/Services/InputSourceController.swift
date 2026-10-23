@@ -103,6 +103,15 @@ struct InputSourceController {
             }
     }
 
+    /// Application rules select exactly the configured source; never substitute another layout.
+    @discardableResult
+    func switchToSource(identifier: String) -> Bool {
+        guard driver.availableSources().contains(where: { $0.sourceID == identifier }) else { return false }
+        if driver.currentSourceIdentifier() == identifier { return true }
+        guard driver.selectSource(identifier: identifier) else { return false }
+        return driver.currentSourceIdentifier() == identifier
+    }
+
     @discardableResult
     func switchToLayout(_ layout: KeyboardLayout, preferredSourceID: String? = nil) -> Bool {
         let targetIdentifiers: [String]

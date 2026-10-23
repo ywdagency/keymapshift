@@ -29,6 +29,8 @@ final class AppModel {
     var focusedElementDiagnosticSummary = "No focused AX diagnostic captured yet."
     var supportedContextDescription = "Auto-fix runs in ordinary editable fields unless the app is ignored."
     var ignoredApps: [AppPolicy] = []
+    var appLayoutRules: [AppLayoutRule] = []
+    var appLayoutRuleMessage: String?
     var pendingLearningCandidate: PendingLearningCandidate?
     var learnedCorrections: [CorrectionDictionaryEntry] = []
     var correctionExceptions: [CorrectionException] = []

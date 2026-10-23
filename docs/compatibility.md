@@ -38,6 +38,8 @@ Statuses:
 
 ## Internal Test Results
 
+Application layout rules have automated coverage for window-transition deduplication, background/no-window refusal, manual language override, source availability, persistence, and removal. Actual window notification delivery in DaVinci Resolve remains untested. Manual verification must cover returning to an already-running Resolve window, opening/restoring a window, a background launch without an active window, and manually changing the language until the next window transition. These checks concern input-source selection; they do not establish text-rewrite compatibility.
+
 | App | Control | Flow | Expected | Actual | Status | Notes |
 | --- | --- | --- | --- | --- | --- | --- |
 | TypeSwitch Test Host | AppKit `NSTextField` | Dictionary auto-fix | Rewrite `ghbdtn ` to `привет ` | Not run | untested | First controlled single-line target. |

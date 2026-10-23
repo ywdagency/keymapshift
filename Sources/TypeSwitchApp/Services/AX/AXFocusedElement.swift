@@ -23,62 +23,95 @@ extension FocusedElementResolving {
     }
 }
 
-struct AXFocusedElementResolver: FocusedElementResolving {
+final class AXFocusedElementResolver: FocusedElementResolving {
+    private var backoff = AXResolutionBackoff()
+
     func resolveFocusedElement(includeTreeDiagnostic: Bool) -> AXFocusedElementSnapshot? {
         guard let frontmostApp = NSWorkspace.shared.frontmostApplication,
-              let bundleID = frontmostApp.bundleIdentifier
+              let bundleID = frontmostApp.bundleIdentifier,
+              backoff.allows(frontmostApp.processIdentifier, now: ProcessInfo.processInfo.systemUptime)
         else {
             return nil
         }
 
-        guard let focusedObject = focusedElementObject(for: frontmostApp) else {
+        let budget = AXQueryBudget()
+        defer {
+            if !budget.isValid {
+                backoff.recordFailure(frontmostApp.processIdentifier, now: ProcessInfo.processInfo.systemUptime)
+            }
+        }
+        guard let focusedObject = focusedElementObject(for: frontmostApp, budget: budget) else {
             return nil
         }
 
-        let focusedElement = SystemAXElement(axElement: focusedObject as! AXUIElement)
-        let searchResult = focusedElement.bestWritableTextCandidate(maxDepth: 6, maxVisited: 200)
-        let axElement = searchResult?.element ?? focusedElement
-        let context = AppContext(
-            frontmostBundleID: bundleID,
-            frontmostAppName: frontmostApp.localizedName ?? bundleID,
-            controlKind: classifyControlKind(bundleID: bundleID, element: axElement),
-            isSecureInput: IsSecureEventInputEnabled(),
-            isPasswordLike: isPasswordLike(axElement),
-            isTerminalLike: isTerminalBundleID(bundleID),
-            supportsWritableAXText: axElement.isValueSettable || axElement.isSelectedTextSettable,
-            supportsSelectionRange: (try? axElement.selectedTextRange()) != nil
-        )
-        let diagnostic = focusedElement.diagnostic(
-            appName: frontmostApp.localizedName ?? bundleID,
+        let focusedElement = SystemAXElement(axElement: focusedObject, queryBudget: budget)
+        guard let snapshot = inspect(
+            focusedElement: focusedElement,
             bundleID: bundleID,
-            candidate: searchResult,
-            includeTree: includeTreeDiagnostic
-        )
+            appName: frontmostApp.localizedName ?? bundleID,
+            isSecureInput: IsSecureEventInputEnabled(),
+            includeTreeDiagnostic: includeTreeDiagnostic
+        ), budget.isValid,
+           NSWorkspace.shared.frontmostApplication?.processIdentifier == frontmostApp.processIdentifier
+        else { return nil }
 
-        return AXFocusedElementSnapshot(context: context, element: axElement, diagnostic: diagnostic)
+        // Inspection deadlines must not expire a later, independently validated rewrite.
+        return AXFocusedElementSnapshot(context: snapshot.context,
+            element: SystemAXElement(axElement: focusedObject), diagnostic: snapshot.diagnostic)
     }
 
-    private func focusedElementObject(for frontmostApp: NSRunningApplication) -> CFTypeRef? {
+    func inspect(
+        focusedElement: SystemAXElement,
+        bundleID: String,
+        appName: String,
+        isSecureInput: Bool,
+        includeTreeDiagnostic: Bool = false
+    ) -> AXFocusedElementSnapshot? {
+        // Inspect only the actual focus. Searching its descendants can select an unrelated
+        // field and turns a single keystroke into hundreds of synchronous AX messages.
+        guard focusedElement.role != nil else { return nil }
+        let context = AppContext(
+            frontmostBundleID: bundleID,
+            frontmostAppName: appName,
+            controlKind: classifyControlKind(bundleID: bundleID, element: focusedElement),
+            isSecureInput: isSecureInput,
+            isPasswordLike: isPasswordLike(focusedElement),
+            isTerminalLike: isTerminalBundleID(bundleID),
+            supportsWritableAXText: focusedElement.isValueSettable || focusedElement.isSelectedTextSettable,
+            supportsSelectionRange: (try? focusedElement.selectedTextRange()) != nil
+        )
+        let diagnostic = focusedElement.diagnostic(
+            appName: appName,
+            bundleID: bundleID,
+            includeTree: includeTreeDiagnostic
+        )
+        guard focusedElement.inspectionIsValid else { return nil }
+        return AXFocusedElementSnapshot(context: context, element: focusedElement, diagnostic: diagnostic)
+    }
+
+    private func focusedElementObject(for frontmostApp: NSRunningApplication, budget: AXQueryBudget) -> AXUIElement? {
         let systemWide = AXUIElementCreateSystemWide()
-        if let focusedObject = axElementAttribute(systemWide, kAXFocusedUIElementAttribute) {
+        if let focusedObject = axElementAttribute(systemWide, kAXFocusedUIElementAttribute, budget: budget) {
             return focusedObject
         }
 
         let appElement = AXUIElementCreateApplication(frontmostApp.processIdentifier)
-        if let focusedObject = axElementAttribute(appElement, kAXFocusedUIElementAttribute) {
+        if let focusedObject = axElementAttribute(appElement, kAXFocusedUIElementAttribute, budget: budget) {
             return focusedObject
         }
 
-        return axElementAttribute(appElement, kAXFocusedWindowAttribute)
+        return axElementAttribute(appElement, kAXFocusedWindowAttribute, budget: budget)
     }
 
-    private func axElementAttribute(_ element: AXUIElement, _ attribute: String) -> CFTypeRef? {
+    private func axElementAttribute(_ element: AXUIElement, _ attribute: String, budget: AXQueryBudget) -> AXUIElement? {
         var object: CFTypeRef?
-        let result = AXUIElementCopyAttributeValue(element, attribute as CFString, &object)
+        let result = budget.perform(setTimeout: { AXUIElementSetMessagingTimeout(element, $0) }) {
+            AXUIElementCopyAttributeValue(element, attribute as CFString, &object)
+        }
         guard result == .success, let object, CFGetTypeID(object) == AXUIElementGetTypeID() else {
             return nil
         }
-        return object
+        return (object as! AXUIElement)
     }
 
     private func classifyControlKind(bundleID: String, element: SystemAXElement) -> AppContext.ControlKind {
@@ -121,9 +154,32 @@ struct AXFocusedElementResolver: FocusedElementResolving {
 
 final class SystemAXElement: AXElementProtocol {
     let axElement: AXUIElement
+    private let queryBudget: AXQueryBudget?
+    private let reader: AXAttributeReading
 
-    init(axElement: AXUIElement) {
+    init(axElement: AXUIElement, queryBudget: AXQueryBudget? = nil,
+         reader: AXAttributeReading = SystemAXAttributeReader()) {
         self.axElement = axElement
+        self.queryBudget = queryBudget
+        self.reader = reader
+        _ = reader.setTimeout(axElement, AXQueryBudget.messagingTimeout)
+    }
+
+    var inspectionIsValid: Bool { queryBudget?.isValid ?? true }
+
+    private func query(_ operation: () -> AXError) -> AXError {
+        guard let queryBudget else { return operation() }
+        return queryBudget.perform(setTimeout: { reader.setTimeout(axElement, $0) }, operation: operation)
+    }
+
+    private func copyAttribute(_ name: String) -> CFTypeRef? {
+        var value: CFTypeRef?
+        let result = query {
+            let response = reader.copyAttribute(axElement, name)
+            value = response.1
+            return response.0
+        }
+        return result == .success ? value : nil
     }
 
     var role: String? {
@@ -148,7 +204,11 @@ final class SystemAXElement: AXElementProtocol {
 
     private func isAttributeSettable(_ attribute: CFString) -> Bool {
         var settable = DarwinBoolean(false)
-        let result = AXUIElementIsAttributeSettable(axElement, attribute, &settable)
+        let result = query {
+            let response = reader.isAttributeSettable(axElement, attribute as String)
+            settable = DarwinBoolean(response.1)
+            return response.0
+        }
         return result == .success && settable.boolValue
     }
 
@@ -179,21 +239,19 @@ final class SystemAXElement: AXElementProtocol {
     }
 
     private func childElements(from attributeName: String) -> [SystemAXElement] {
-        var value: CFTypeRef?
-        let result = AXUIElementCopyAttributeValue(axElement, attributeName as CFString, &value)
-        guard result == .success, let value else {
+        guard let value = copyAttribute(attributeName) else {
             return []
         }
 
         if CFGetTypeID(value) == AXUIElementGetTypeID() {
-            return [SystemAXElement(axElement: value as! AXUIElement)]
+            return [SystemAXElement(axElement: value as! AXUIElement, queryBudget: queryBudget, reader: reader)]
         }
 
         guard let rawChildren = value as? [AXUIElement] else {
             return []
         }
 
-        return rawChildren.map { SystemAXElement(axElement: $0) }
+        return rawChildren.map { SystemAXElement(axElement: $0, queryBudget: queryBudget, reader: reader) }
     }
 
     func stringValue() throws -> String? {
@@ -205,13 +263,7 @@ final class SystemAXElement: AXElementProtocol {
     }
 
     func selectedTextRange() throws -> CFRange? {
-        var value: CFTypeRef?
-        let result = AXUIElementCopyAttributeValue(axElement, kAXSelectedTextRangeAttribute as CFString, &value)
-        guard result == .success else {
-            return nil
-        }
-
-        guard let value, CFGetTypeID(value) == AXValueGetTypeID() else {
+        guard let value = copyAttribute(kAXSelectedTextRangeAttribute), CFGetTypeID(value) == AXValueGetTypeID() else {
             return nil
         }
 
@@ -264,64 +316,27 @@ final class SystemAXElement: AXElementProtocol {
     }
 
     private func stringAttribute(named name: String) -> String? {
-        var value: CFTypeRef?
-        let result = AXUIElementCopyAttributeValue(axElement, name as CFString, &value)
-        guard result == .success else {
-            return nil
-        }
-
-        return value as? String
-    }
-
-    fileprivate func bestWritableTextCandidate(maxDepth: Int, maxVisited: Int) -> WritableTextCandidate? {
-        var queue: [(element: SystemAXElement, depth: Int)] = [(self, 0)]
-        var visited = 0
-        var fallbackCandidate: WritableTextCandidate?
-
-        while queue.isEmpty == false, visited < maxVisited {
-            let candidate = queue.removeFirst()
-            visited += 1
-
-            if candidate.element.isSafeWritableTextCandidate {
-                let writableCandidate = WritableTextCandidate(element: candidate.element, depth: candidate.depth, visitedCount: visited)
-                if candidate.element.hasNonEmptyStringValue {
-                    return writableCandidate
-                }
-                fallbackCandidate = fallbackCandidate ?? writableCandidate
-            }
-
-            guard candidate.depth < maxDepth else {
-                continue
-            }
-
-            queue.append(contentsOf: candidate.element.children.map { ($0, candidate.depth + 1) })
-        }
-
-        return fallbackCandidate
+        copyAttribute(name) as? String
     }
 
     fileprivate func diagnostic(
         appName: String,
         bundleID: String,
-        candidate: WritableTextCandidate?,
         includeTree: Bool
     ) -> AXFocusedElementDiagnostic {
         let focusedSummary = redactedAXSummary(prefix: "focused", depth: 0)
-        let candidateSummary = candidate.map {
-            $0.element.redactedAXSummary(prefix: "candidate", depth: $0.depth) + " visited=\($0.visitedCount)"
-        } ?? "candidate=none"
         let treeSummary = includeTree
             ? " | tree=\(redactedTreeSummary(maxDepth: 3, maxVisited: 24))"
             : ""
         return AXFocusedElementDiagnostic(
-            summary: "\(appName) (\(bundleID)) | \(focusedSummary) | \(candidateSummary)\(treeSummary)"
+            summary: "\(appName) (\(bundleID)) | \(focusedSummary)\(treeSummary)"
         )
     }
 
     private func redactedAXSummary(prefix: String, depth: Int) -> String {
         let role = role ?? "nil"
         let subrole = subrole ?? "nil"
-        return "\(prefix)[depth=\(depth)] role=\(role) subrole=\(subrole) settable=\(isValueSettable) selectedTextSettable=\(isSelectedTextSettable) selectedTextRangeSettable=\(isSelectedTextRangeSettable) valueLength=\(stringValueLength) selection=\(hasSelectionRange) children=\(children.count)"
+        return "\(prefix)[depth=\(depth)] role=\(role) subrole=\(subrole) settable=\(isValueSettable) selectedTextSettable=\(isSelectedTextSettable) selectedTextRangeSettable=\(isSelectedTextRangeSettable) valueLength=\(stringValueLength) selection=\(hasSelectionRange)"
     }
 
     private func redactedTreeSummary(maxDepth: Int, maxVisited: Int) -> String {
@@ -330,7 +345,7 @@ final class SystemAXElement: AXElementProtocol {
         var summaries: [String] = []
         var seenHashes = Set<CFHashCode>()
 
-        while queue.isEmpty == false, visited < maxVisited {
+        while inspectionIsValid, queue.isEmpty == false, visited < maxVisited {
             let current = queue.removeFirst()
             let hash = CFHash(current.element.axElement)
             guard seenHashes.contains(hash) == false else {
@@ -349,13 +364,6 @@ final class SystemAXElement: AXElementProtocol {
         return summaries.joined(separator: " > ")
     }
 
-    private var hasNonEmptyStringValue: Bool {
-        guard let value = try? stringValue() else {
-            return false
-        }
-        return value.isEmpty == false
-    }
-
     private var stringValueLength: Int {
         guard let value = try? stringValue() else {
             return -1
@@ -367,45 +375,4 @@ final class SystemAXElement: AXElementProtocol {
         (try? selectedTextRange()) != nil
     }
 
-    private var isSafeWritableTextCandidate: Bool {
-        guard isValueSettable || isSelectedTextSettable else {
-            return false
-        }
-
-        guard (try? selectedTextRange()) != nil else {
-            return false
-        }
-
-        let role = role ?? ""
-        if Self.explicitTextRoles.contains(role) {
-            return true
-        }
-
-        guard Self.containerTextRoles.contains(role) else {
-            return false
-        }
-
-        guard (try? stringValue()) != nil else {
-            return false
-        }
-
-        return true
-    }
-
-    private static let explicitTextRoles: Set<String> = [
-        kAXTextFieldRole as String,
-        kAXTextAreaRole as String,
-        kAXComboBoxRole as String
-    ]
-
-    private static let containerTextRoles: Set<String> = [
-        kAXGroupRole as String,
-        "AXWebArea"
-    ]
-
-    fileprivate struct WritableTextCandidate {
-        let element: SystemAXElement
-        let depth: Int
-        let visitedCount: Int
-    }
 }

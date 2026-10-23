@@ -7,6 +7,8 @@ A native macOS menu bar utility that corrects words typed with the wrong keyboar
 > [!WARNING]
 > Experimental developer preview. Automated tests cover the core logic and simulated text controls; the manual cross-app compatibility matrix is incomplete. Do not rely on it for important text. Version 0.1.0 is available as a signed, notarized prerelease.
 
+Source version **0.2.0 (build 3)** adds App Layouts and fixes Accessibility discovery stalls. See [release notes](docs/releases/0.2.0.md).
+
 ## Installation
 
 **[Download TypeSwitch 0.1.0 for macOS](https://github.com/ywdagency/typeswitch/releases/download/v0.1.0/TypeSwitch-0.1.0-macOS-universal.dmg)** — universal app for Apple silicon and Intel Macs running macOS 15 or newer. No Xcode or Python is needed to run it.
@@ -20,6 +22,8 @@ When a dictionary-backed word such as `ghbdtn` is typed with the US English layo
 Russian recognition includes inflected forms validated by bundled Hunspell rules, such as `rjgbhjdfybtv` → `копированием`, even when that form is absent from the flat word list.
 
 The menu bar app includes language settings, a configurable pause/resume shortcut, local learned corrections, and immediate Esc undo for the most recent correction. Esc restores the original word and input source while preserving the delimiter. A successful Esc undo immediately saves a permanent exception for that exact spelling in its original layout, without an additional prompt. Exceptions stay on this Mac and can be removed in Settings → Exceptions.
+
+Settings → App Layouts associates an application with an enabled macOS input source. Use + to choose an app, then select its layout. The rule runs when an app window becomes active, including returning to an already-running app or opening another window. Background launches do not trigger it. You can change the language manually afterward; it is selected again only on the next window activation. Rules remain local, require Accessibility for window detection, and skip secure/password and terminal contexts. Ignored Apps continues to control text correction independently. If a configured source is unavailable, TypeSwitch keeps the current source instead of substituting another layout.
 
 One curated dictionary protects known uppercase abbreviations in their source language and recognizes them on the wrong layout. For example, Russian `ГЫИ`, `ЫВ`, and `ЫВШ` become `USB`, `SD`, and `SDI`; Ukrainian `ГІИ`, `ІВ`, and `ІВШ` produce the same results. Recognition requires uppercase input consistent with the reported source layout, a valid abbreviation target, and no competing dictionary target or valid source word. Capitalization alone does not prevent correction: `LFKMIT` still becomes `ДАЛЬШЕ`. Unlisted abbreviations can be added as local exceptions, which match both the layout and letter case.
 
@@ -52,7 +56,7 @@ swift test
 python3 -m unittest discover -s scripts/tests
 ```
 
-Local verification passed 175 Swift tests and 15 Python tooling tests (3 dictionary-generator and 12 packaging checks) on 2026-10-13. Test success does not establish cross-app compatibility; the [manual matrix](docs/compatibility.md) records that separately. GitHub Actions checks builds, tests, and a universal preview DMG on macOS for pushes and pull requests. Python 3 is needed only for development and release tooling; the app has no Python runtime dependency.
+Local verification passed 200 Swift tests and 15 Python tooling tests (3 dictionary-generator and 12 packaging checks) on 2026-10-22. Test success does not establish cross-app compatibility; the [manual matrix](docs/compatibility.md) records that separately. GitHub Actions checks builds, tests, and a universal preview DMG on macOS for pushes and pull requests. Python 3 is needed only for development and release tooling; the app has no Python runtime dependency.
 
 For a locally built app bundle that macOS can list in Privacy & Security:
 
