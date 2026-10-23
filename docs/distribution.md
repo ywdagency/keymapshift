@@ -1,6 +1,6 @@
 # GitHub distribution
 
-The repository prepares universal macOS 15+ DMGs with an Applications shortcut, installation notes, bundled dictionary attribution and license texts, and a SHA-256 checksum. Binary artifacts and signing material stay out of Git. The signed, notarized [0.2.1 build 4 prerelease](https://github.com/ywdagency/typeswitch/releases/tag/v0.2.1) was published on 2026-10-22.
+The repository prepares universal macOS 15+ DMGs with an Applications shortcut, installation notes, bundled dictionary attribution and license texts, and a SHA-256 checksum. Binary artifacts and signing material stay out of Git. The signed, notarized [0.2.1 build 4 release](https://github.com/ywdagency/typeswitch/releases/tag/v0.2.1) was published on 2026-10-22.
 
 ## Local packaging check
 

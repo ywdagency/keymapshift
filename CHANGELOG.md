@@ -4,7 +4,7 @@
 
 ## 0.2.1 — 2026-10-22
 
-Published build 4 as a signed, notarized universal prerelease with session input-source restoration alongside explicit application layout rules. See [release notes and downloads](https://github.com/ywdagency/typeswitch/releases/tag/v0.2.1).
+Published build 4 as a signed, notarized universal release with session input-source restoration alongside explicit application layout rules. See [release notes and downloads](https://github.com/ywdagency/typeswitch/releases/tag/v0.2.1).
 
 ### Added
 
