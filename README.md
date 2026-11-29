@@ -64,12 +64,12 @@ For a locally built app bundle that macOS can list in Privacy & Security:
 
 ```sh
 ./scripts/build-dev-app.sh
-open ~/Applications/TypeSwitch.app
+open ~/Applications/TypeSwitch\ Dev.app
 ```
 
-The script installs a development build to `~/Applications/TypeSwitch.app`, replacing a previous development copy at that path. It uses a local Apple Development signing identity when available and ad-hoc signing otherwise. It does not notarize or upload the app.
+The script installs a separate **TypeSwitch Dev** app to `~/Applications/TypeSwitch Dev.app`, with bundle ID `com.dmvishnyak.typeswitch.dev`. It requires a stable signing certificate and refuses ad-hoc installation, because ad-hoc privacy grants can be invalidated whenever code changes. Development builds have separate preferences and permissions and cannot overwrite the daily release. Only one channel may run at a time. The script does not notarize or upload the app.
 
-Grant Input Monitoring and Accessibility only if you intend to test the utility. Settings → General has a separate `Enable…` action for each missing permission; each requests access and opens the corresponding macOS page. The menu exposes the same actions. If TypeSwitch is absent from a permission list, use `Show TypeSwitch in Finder`, then add that app with `+` in System Settings. Permission status refreshes when you return to TypeSwitch. `Control+Option+Space` is the default pause/resume shortcut. See [testing](docs/testing.md) for the controlled test host and refusal checks.
+Grant Input Monitoring and Accessibility only if you intend to test the utility. Settings → General has a separate `Enable…` action for each missing permission; each requests access and opens the corresponding macOS page. The menu exposes the same actions. If TypeSwitch is absent from a permission list, use `Show TypeSwitch in Finder`, then add that app with `+` in System Settings. Nonprompting permission checks run at startup, every three seconds, on application activation, and after wake. The menu reports missing access or failed monitoring instead of a working switcher. `Control+Option+Space` is the default pause/resume shortcut. See [testing](docs/testing.md) for the controlled test host and refusal checks.
 
 ## Privacy and limitations
 

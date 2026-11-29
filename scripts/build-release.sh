@@ -25,6 +25,7 @@ fi
 
 export VERSION BUILD_NUMBER CODE_SIGN_IDENTITY SIGN_FOR_DISTRIBUTION
 export CONFIGURATION=release BUILD_UNIVERSAL=1
+export APP_VARIANT=release
 NOTARY_ARGS=(--keychain-profile "${NOTARYTOOL_PROFILE:-}")
 if [[ -n "${NOTARYTOOL_KEYCHAIN:-}" ]]; then
     NOTARY_ARGS+=(--keychain "$NOTARYTOOL_KEYCHAIN")
@@ -41,6 +42,8 @@ trap 'rm -rf "$WORK_DIR"' EXIT
 DMG_NAME="TypeSwitch-$VERSION-macOS-universal$SUFFIX.dmg"
 
 if [[ "$MODE" != --preview ]]; then
+    # Reject another team's certificate before notarizing a new identity.
+    python3 "$ROOT_DIR/scripts/install-app.py" "$APP_PATH" --verify-only
     ditto -c -k --keepParent "$APP_PATH" "$WORK_DIR/TypeSwitch.zip"
     xcrun notarytool submit "$WORK_DIR/TypeSwitch.zip" "${NOTARY_ARGS[@]}" --wait
     stapler_with_retry staple "$APP_PATH"

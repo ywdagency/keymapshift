@@ -20,6 +20,10 @@ The verifier mounts the image read-only and checks its checksum, metadata, sourc
 
 ## Signed release
 
+Keep the release bundle ID `com.dmvishnyak.typeswitch` and Developer ID team `QNXZ898ZAB` unchanged. The release script validates this identity before notarization. Apple Development builds use `com.dmvishnyak.typeswitch.dev`; never install them over a release. [Apple TN3127](https://developer.apple.com/documentation/technotes/tn3127-inside-code-signing-requirements) explains how privacy grants use designated requirements and why development and distribution signatures differ.
+
+For a guarded local update after verifying a signed release, quit the installed app and run `python3 scripts/install-app.py .build/TypeSwitch.app ~/Applications/TypeSwitch.app` (use the actual existing destination). The installer refuses ad-hoc or wrong-team release signatures, incompatible designated requirements, and a running target. It stages and validates the copy before replacement and restores the original if the final move fails. It never resets permissions or migrates preference data. Python is only needed for this developer helper, not for ordinary DMG installation.
+
 Apple requires a Developer ID Application certificate, hardened runtime, and notarization for normal Gatekeeper distribution. See [Apple's distribution requirements](https://developer.apple.com/documentation/security/notarizing-macos-software-before-distribution) and [custom notarization workflow](https://developer.apple.com/documentation/security/customizing-the-notarization-workflow). Apple Development and ad-hoc signatures do not satisfy that release path.
 
 With a Developer ID identity in the local keychain and credentials previously stored using `xcrun notarytool store-credentials`, run:

@@ -8,7 +8,7 @@ final class LayoutCoordinator {
     private let permissionsController: PermissionsController
     private let inputSourceController: InputSourceController
     private let focusedElementResolver: FocusedElementResolving
-    private let inputMonitor: InputMonitor
+    private let inputMonitor: any InputMonitoring
     private let inferenceEngine: LayoutInferenceEngine
     private let learnedCorrectionStore: LearnedCorrectionStore
     private let correctionExceptionStore: CorrectionExceptionStore
@@ -32,16 +32,22 @@ final class LayoutCoordinator {
     private var inputObservationTask: Task<Void, Never>?
     private var inputSourceObservationTask: Task<Void, Never>?
     private var permissionObservationTask: Task<Void, Never>?
+    private var permissionPollingTask: Task<Void, Never>?
+    private var wakeObservationTask: Task<Void, Never>?
     private var workspaceObservationTask: Task<Void, Never>?
     private var undoTargetLayout: KeyboardLayout?
     private var hasActivated = false
+    private var monitoringGeneration: UInt64 = 0
+    private var lastMonitoringAttempt: TimeInterval?
+    private let monitorRetryInterval: TimeInterval
 
     init(
         appModel: AppModel,
         permissionsController: PermissionsController = PermissionsController(),
         inputSourceController: InputSourceController = InputSourceController(),
         focusedElementResolver: FocusedElementResolving = AXFocusedElementResolver(),
-        inputMonitor: InputMonitor = InputMonitor(),
+        inputMonitor: any InputMonitoring = InputMonitor(),
+        monitorRetryInterval: TimeInterval = 5,
         inferenceEngine: LayoutInferenceEngine? = nil,
         learnedCorrectionStore: LearnedCorrectionStore = LearnedCorrectionStore(),
         correctionExceptionStore: CorrectionExceptionStore = CorrectionExceptionStore(),
@@ -60,6 +66,7 @@ final class LayoutCoordinator {
         self.inputSourceController = inputSourceController
         self.focusedElementResolver = focusedElementResolver
         self.inputMonitor = inputMonitor
+        self.monitorRetryInterval = monitorRetryInterval
         self.learnedCorrectionStore = learnedCorrectionStore
         self.correctionExceptionStore = correctionExceptionStore
         self.learningCandidatePresentationPolicy = LearningCandidatePresentationPolicy(
@@ -77,6 +84,16 @@ final class LayoutCoordinator {
         self.appPolicyStore = appPolicyStore
         self.appLayoutRuleStore = appLayoutRuleStore
         self.soundFeedbackPlayer = soundFeedbackPlayer
+    }
+
+    deinit {
+        inputMonitor.stop()
+        inputObservationTask?.cancel()
+        inputSourceObservationTask?.cancel()
+        permissionObservationTask?.cancel()
+        permissionPollingTask?.cancel()
+        wakeObservationTask?.cancel()
+        workspaceObservationTask?.cancel()
     }
 
     func activate() async {
@@ -100,6 +117,9 @@ final class LayoutCoordinator {
         }
         workspaceObservationTask = Task { @MainActor [weak self] in
             for await _ in NSWorkspace.shared.notificationCenter.notifications(named: NSWorkspace.didActivateApplicationNotification) {
+                // The focus observation below must see the real transition;
+                // permission recovery must not consume it as a baseline first.
+                self?.refreshPermissions(rebaselineWindow: false)
                 self?.invalidateCorrectionUndo()
                 _ = self?.bufferManager.consume(.reset)
                 self?.appWindowMonitor.observeFrontmostApplication()
@@ -114,8 +134,8 @@ final class LayoutCoordinator {
         )
     }
 
-    func refreshPermissions() {
-        applyPermissionState(permissionsController.refreshState())
+    func refreshPermissions(rebaselineWindow: Bool = true) {
+        applyPermissionState(permissionsController.refreshState(), rebaselineWindow: rebaselineWindow)
     }
 
     func requestPermission(_ permission: RequiredPermission) {
@@ -123,28 +143,31 @@ final class LayoutCoordinator {
         PermissionSettingsOpener.openSettings(for: permission)
     }
 
-    private func applyPermissionState(_ state: PermissionState) {
+    private func applyPermissionState(_ state: PermissionState, rebaselineWindow: Bool = true) {
         let wasReady = appModel.permissionState.isReadyForManualCorrection
         let accessibilityChanged = state.accessibility != appModel.permissionState.accessibility
         if state != appModel.permissionState {
             diagnosticsLogger.logTrace("permissions inputMonitoring=\(state.inputMonitoring.rawValue) accessibility=\(state.accessibility.rawValue)")
         }
         appModel.permissionState = state
-        if hasActivated && accessibilityChanged {
+        if hasActivated && accessibilityChanged && rebaselineWindow {
             appWindowMonitor.observeFrontmostApplication(applyRule: false)
         }
         if state.isReadyForManualCorrection {
-            if hasActivated && appModel.operatingMode != .monitoring {
+            if hasActivated && (appModel.monitoringState == .stopped || appModel.monitoringState == .failed),
+               lastMonitoringAttempt.map({ ProcessInfo.processInfo.systemUptime - $0 >= monitorRetryInterval }) ?? true {
                 startMonitoring()
             } else if hasActivated == false {
                 appModel.operatingMode = .ready
             }
-            appModel.statusMessage = "TypeSwitch is ready. Auto-fix is available in supported fields."
         } else {
             if wasReady && hasActivated {
+                monitoringGeneration &+= 1
                 inputMonitor.stop()
                 inputObservationTask?.cancel()
                 inputObservationTask = nil
+                appModel.monitoringState = .stopped
+                lastMonitoringAttempt = nil
                 _ = bufferManager.consume(.reset)
                 languageSwitchEvidence.reset()
                 invalidateCorrectionUndo()
@@ -163,6 +186,20 @@ final class LayoutCoordinator {
             ) {
                 guard let self else { return }
                 self.refreshPermissions()
+            }
+        }
+        // A menu-bar app often never becomes active after a grant in System
+        // Settings. These checks never prompt or modify system permissions.
+        permissionPollingTask = Task { @MainActor [weak self] in
+            while !Task.isCancelled {
+                do { try await Task.sleep(for: .seconds(3)) } catch { return }
+                guard let self else { return }
+                self.refreshPermissions()
+            }
+        }
+        wakeObservationTask = Task { @MainActor [weak self] in
+            for await _ in NSWorkspace.shared.notificationCenter.notifications(named: NSWorkspace.didWakeNotification) {
+                self?.refreshPermissions()
             }
         }
     }
@@ -278,7 +315,7 @@ final class LayoutCoordinator {
         let url = url.resolvingSymlinksInPath()
         guard url.pathExtension.lowercased() == "app",
               let bundle = Bundle(url: url), let bundleID = bundle.bundleIdentifier,
-              bundleID != AppConstants.bundleIdentifier
+              !AppConstants.applicationBundleIdentifiers.contains(bundleID)
         else {
             appModel.appLayoutRuleMessage = "Choose a macOS application."
             return false
@@ -348,7 +385,7 @@ final class LayoutCoordinator {
         guard url.pathExtension.lowercased() == "app",
               let bundle = Bundle(url: url),
               let bundleID = bundle.bundleIdentifier,
-              bundleID != AppConstants.bundleIdentifier
+              !AppConstants.applicationBundleIdentifiers.contains(bundleID)
         else {
             appModel.statusMessage = "Choose a macOS application."
             return false
@@ -464,6 +501,12 @@ final class LayoutCoordinator {
 
     private func startMonitoring() {
         diagnosticsLogger.logTrace("inputMonitor startRequested")
+        monitoringGeneration &+= 1
+        let generation = monitoringGeneration
+        lastMonitoringAttempt = ProcessInfo.processInfo.systemUptime
+        appModel.monitoringState = .starting
+        appModel.operatingMode = .starting
+        appModel.statusMessage = "Starting keyboard monitoring…"
         inputObservationTask?.cancel()
         inputContinuity = InputEventContinuity(lastSequence: inputMonitor.latestEventSequence())
         let (events, continuation) = MonitoredInputEvent.makeStream()
@@ -477,11 +520,32 @@ final class LayoutCoordinator {
             eventHandler: { continuation.yield($0) },
             statusHandler: { [weak self] status in
                 Task { @MainActor in
-                    self?.diagnosticsLogger.logTrace("inputMonitor status=\(status.rawValue)")
+                    self?.handleMonitoringStatus(status, generation: generation)
                 }
             }
         )
-        appModel.operatingMode = .monitoring
+    }
+
+    private func handleMonitoringStatus(_ status: InputMonitorStatus, generation: UInt64) {
+        guard generation == monitoringGeneration, appModel.permissionState.isReadyForManualCorrection else { return }
+        diagnosticsLogger.logTrace("inputMonitor status=\(status.rawValue)")
+        switch status {
+        case .eventTapCreated:
+            appModel.monitoringState = .active
+            appModel.operatingMode = .monitoring
+            appModel.statusMessage = "TypeSwitch is ready. Auto-fix is available in supported fields."
+        case .eventTapCreationFailed:
+            // Clear the failed tap thread before a later, rate-limited retry.
+            monitoringGeneration &+= 1
+            inputMonitor.stop()
+            inputObservationTask?.cancel()
+            inputObservationTask = nil
+            appModel.monitoringState = .failed
+            appModel.operatingMode = .blocked
+            appModel.statusMessage = "Keyboard monitoring could not start. Check permissions or restart TypeSwitch."
+        case .firstKeyDownObserved:
+            break
+        }
     }
 
     func consumeMonitoredEvent(_ monitoredEvent: MonitoredInputEvent) {

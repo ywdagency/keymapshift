@@ -80,7 +80,9 @@ final class TypeSwitchAppDelegate: NSObject, NSApplicationDelegate {
 
     func applicationWillFinishLaunching(_ notification: Notification) {
         let bundleIdentifier = Bundle.main.bundleIdentifier ?? "com.dmvishnyak.typeswitch"
-        let guardInstance = SingleInstanceGuard(identifier: bundleIdentifier)
+        // Separate TCC identities and preferences, but only one keyboard
+        // rewriter may run at a time across development and release channels.
+        let guardInstance = SingleInstanceGuard(identifier: AppConstants.bundleIdentifier)
         instanceGuard = guardInstance
 
         switch guardInstance.state {
@@ -106,13 +108,17 @@ final class TypeSwitchAppDelegate: NSObject, NSApplicationDelegate {
         statusItemController = StatusItemController(appModel: appModel, coordinator: coordinator)
         Task { @MainActor in
             await coordinator.activate()
+            if !appModel.permissionState.isReadyForManualCorrection {
+                SettingsWindowPresenter.shared.show(appModel: appModel, coordinator: coordinator)
+            }
         }
     }
 
     private func activateExistingInstance(bundleIdentifier: String) {
         let currentProcessID = ProcessInfo.processInfo.processIdentifier
-        let existingInstance = NSRunningApplication
-            .runningApplications(withBundleIdentifier: bundleIdentifier)
+        let bundleIdentifiers = [bundleIdentifier] + AppConstants.applicationBundleIdentifiers
+        let existingInstance = bundleIdentifiers
+            .flatMap { NSRunningApplication.runningApplications(withBundleIdentifier: $0) }
             .first { $0.processIdentifier != currentProcessID && $0.isTerminated == false }
 
         _ = existingInstance?.activate(options: [.activateAllWindows])
