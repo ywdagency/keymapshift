@@ -8,6 +8,20 @@ enum InputMonitorStatus: String, Sendable {
     case firstKeyDownObserved
 }
 
+protocol InputMonitoring: AnyObject, Sendable {
+    @MainActor func start(eventHandler: @escaping @Sendable (MonitoredInputEvent) -> Void,
+                          statusHandler: @escaping @Sendable (InputMonitorStatus) -> Void)
+    @MainActor func refreshKeyboardLayout()
+    func stop()
+    func latestEventSequence() -> UInt64
+    func beginRewrite(expectedSequence: UInt64, isContextCurrent: @escaping @Sendable () -> Bool) -> Bool
+    func finishRewrite()
+    func canContinueRewrite() -> Bool
+    func armCorrectionUndo(expiresAt: Date, expectedSequence: UInt64,
+                           contextIsCurrent: @escaping @Sendable () -> Bool) -> Bool
+    func invalidateCorrectionUndo()
+}
+
 protocol KeyboardCharacterResolving {
     @MainActor func refreshLayout()
     func characters(keyCode: UInt16, flags: CGEventFlags) -> String?
@@ -150,7 +164,7 @@ struct InputEventNormalizer {
     }
 }
 
-final class InputMonitor: @unchecked Sendable {
+final class InputMonitor: InputMonitoring, @unchecked Sendable {
     typealias EventHandler = @Sendable (MonitoredInputEvent) -> Void
 
     private let normalizer: InputEventNormalizer

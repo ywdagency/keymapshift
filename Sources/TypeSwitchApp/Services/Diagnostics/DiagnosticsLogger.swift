@@ -114,7 +114,7 @@ struct LocalDiagnosticFileWriter: DiagnosticFileWriting {
     init(fileManager: FileManager = .default) {
         formatter = ISO8601DateFormatter()
         guard let directory = fileManager.urls(for: .applicationSupportDirectory, in: .userDomainMask).first?
-            .appendingPathComponent("TypeSwitch", isDirectory: true)
+            .appendingPathComponent(Bundle.main.bundleIdentifier == "com.dmvishnyak.typeswitch.dev" ? "TypeSwitch Dev" : "TypeSwitch", isDirectory: true)
         else {
             fileURL = nil
             return

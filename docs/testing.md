@@ -11,17 +11,17 @@ swift build
 swift test
 ./scripts/build-dev-app.sh
 ./scripts/build-test-host.sh
-open ~/Applications/TypeSwitch.app
+open ~/Applications/TypeSwitch\ Dev.app
 open ~/Applications/TypeSwitchTestHost.app
 ```
 
 Automated tests use isolated `UserDefaults` suites that are removed after every test. Repeated dictionary examples are parameterized so a failure identifies the exact input/replacement pair instead of stopping a larger batch at its first failure.
 
-The current executable product name is `TypeSwitch`. For permission testing, prefer `~/Applications/TypeSwitch.app` over `swift run TypeSwitch`; macOS Privacy & Security lists bundled apps more reliably than raw SwiftPM executables, and a stable app location avoids TCC confusion from `.build` paths.
+The executable product name remains `TypeSwitch`. For development permission testing, use `~/Applications/TypeSwitch Dev.app` (`com.dmvishnyak.typeswitch.dev`) rather than `swift run TypeSwitch`. This isolates development grants and preferences from the daily release. Quit the release before launching Dev: the channels share an exclusive runtime lock to prevent simultaneous rewriting.
 
 ## Permission Setup
 
-Open TypeSwitch from `~/Applications/TypeSwitch.app`. Settings → General shows a separate row for each permission. Click `Enable…` on a missing row to request only that permission and open its matching System Settings page. The status menu offers the same separate actions. Enable TypeSwitch in:
+Open the installed TypeSwitch Dev copy for source testing, or the signed TypeSwitch release for distribution testing. Settings → General shows a separate row for each permission. Click `Enable…` on a missing row to request only that permission and open its matching System Settings page. The status menu offers the same separate actions. Enable the matching app in:
 
 - Privacy & Security -> Input Monitoring -> TypeSwitch
 - Privacy & Security -> Accessibility -> TypeSwitch
@@ -30,9 +30,11 @@ Verify each action reaches its named page. Links are best effort; if macOS rejec
 
 If Input Monitoring does not list TypeSwitch automatically, click `Show TypeSwitch in Finder` in TypeSwitch, then use `+` in the macOS pane to add that exact app. The Finder action resolves the running bundle rather than assuming an installation path.
 
-The dev app should be signed with an Apple Development identity when available. Rebuilding with a different signing identity may require removing and re-adding TypeSwitch in Input Monitoring and Accessibility.
+The dev installer requires a certificate signature and verifies an update against the existing app's designated requirement in both directions before replacing it. It refuses ad-hoc signing, a changed signing identity, and replacement while the target app is running. `build-app.sh` can still assemble an uninstalled ad-hoc packaging check. Never grant permissions to packaging previews under the daily release's bundle ID.
 
-Return to TypeSwitch after granting permissions and confirm both rows show `Allowed`. Status refreshes on app activation; `Check Again` provides a manual refresh. Confirm the diagnostic log shows `inputMonitor startRequested`, `eventTapCreated`, and `firstKeyDownObserved`. If macOS requires a relaunch, quit and reopen the same app bundle. Revoke one permission, return, and confirm correction stops and the missing row reappears. Real TCC transitions require manual verification; unit tests use a fake client and never grant, revoke, or reset real permissions.
+Confirm both rows show `Allowed` after granting permissions, including when returning directly to another application. Status refreshes every three seconds, on application activation, and after wake; `Check Again` provides a manual refresh. Confirm diagnostics show `inputMonitor startRequested`, `eventTapCreated`, and `firstKeyDownObserved`. The menu must not show `ON` until the event tap is confirmed. If macOS requires a relaunch, quit and reopen the same app bundle. Revoke one permission and confirm correction stops and the missing row reappears without activating TypeSwitch. Restore it and verify monitoring restarts. Simulated tap failures must show unavailable monitoring and permit a rate-limited retry, while late callbacks from a cancelled attempt must not restore monitoring. Real TCC transitions require manual verification; unit tests use fake permission and monitor clients and never grant, revoke, or reset real permissions.
+
+For a same-channel update, install two builds signed with the same certificate at the same path and confirm permissions survive. Also verify the installer rejects a different signer before touching the installed bundle. The November 2026 local incident was confirmed by macOS logs rejecting the stored Apple Development requirement for a Developer ID release. That is a signing migration, not evidence that normal same-identity release updates lose grants. A stale grant requires the one-time owner repair described in [installation](installation.md).
 
 On 2026-10-12, the signed development app's fresh launch reported both permission checks granted, created the event tap, and observed keyboard input. The user reported correction working in GPT and GPT Classic. This is a limited session result; it does not complete the controlled host or cross-app safety matrix. UI automation could not verify permission pane navigation because app selection timed out, so pane navigation and grant/revocation transitions remain pending.
 

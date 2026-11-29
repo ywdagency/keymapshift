@@ -4,10 +4,22 @@ set -euo pipefail
 
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 CONFIGURATION="${CONFIGURATION:-debug}"
-VERSION="${VERSION:-0.2.1}"
-BUILD_NUMBER="${BUILD_NUMBER:-4}"
+VERSION="${VERSION:-0.2.2}"
+BUILD_NUMBER="${BUILD_NUMBER:-5}"
 CODE_SIGN_IDENTITY="${CODE_SIGN_IDENTITY:--}"
-APP_PATH="$ROOT_DIR/.build/TypeSwitch.app"
+APP_VARIANT="${APP_VARIANT:-release}"
+case "$APP_VARIANT" in
+    release)
+        APP_NAME="TypeSwitch"
+        APP_BUNDLE_ID="com.dmvishnyak.typeswitch"
+        ;;
+    development)
+        APP_NAME="TypeSwitch Dev"
+        APP_BUNDLE_ID="com.dmvishnyak.typeswitch.dev"
+        ;;
+    *) echo 'APP_VARIANT must be release or development.' >&2; exit 1 ;;
+esac
+APP_PATH="$ROOT_DIR/.build/$APP_NAME.app"
 
 if [[ ! "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ || ! "$BUILD_NUMBER" =~ ^[1-9][0-9]*$ ]]; then
     echo 'VERSION must be X.Y.Z and BUILD_NUMBER must be a positive integer.' >&2
@@ -50,12 +62,12 @@ cat > "$APP_PATH/Contents/Info.plist" <<PLIST
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0"><dict>
     <key>CFBundleDevelopmentRegion</key><string>en</string>
-    <key>CFBundleDisplayName</key><string>TypeSwitch</string>
+    <key>CFBundleDisplayName</key><string>$APP_NAME</string>
     <key>CFBundleExecutable</key><string>TypeSwitch</string>
-    <key>CFBundleIdentifier</key><string>com.dmvishnyak.typeswitch</string>
+    <key>CFBundleIdentifier</key><string>$APP_BUNDLE_ID</string>
     <key>CFBundleIconFile</key><string>AppIcon</string>
     <key>CFBundleInfoDictionaryVersion</key><string>6.0</string>
-    <key>CFBundleName</key><string>TypeSwitch</string>
+    <key>CFBundleName</key><string>$APP_NAME</string>
     <key>CFBundlePackageType</key><string>APPL</string>
     <key>CFBundleShortVersionString</key><string>$VERSION</string>
     <key>CFBundleVersion</key><string>$BUILD_NUMBER</string>

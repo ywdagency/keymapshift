@@ -91,9 +91,9 @@ final class StatusItemController: NSObject {
         }
 
         addMenuItem(
-            title: appModel.autoFixEnabled ? "Switcher: ON" : "Switcher: OFF",
+            title: appModel.switcherStatusTitle,
             action: #selector(toggleAutoFix),
-            enabled: appModel.permissionState.isReadyForManualCorrection
+            enabled: appModel.monitoringState == .active && appModel.permissionState.isReadyForManualCorrection
         )
 
         if appModel.pendingLearningCandidate != nil {
@@ -117,15 +117,15 @@ final class StatusItemController: NSObject {
     }
 
     private func updateAppearance() {
-        statusItem.button?.alphaValue = appModel.autoFixEnabled ? 1 : 0.45
-        statusItem.button?.toolTip = appModel.autoFixEnabled
-            ? "TypeSwitch — Auto-Fix On. Right-click to turn it off."
-            : "TypeSwitch — Auto-Fix Off. Right-click to turn it on."
+        statusItem.button?.appearsDisabled = appModel.switcherNeedsAttention || !appModel.autoFixEnabled
+        statusItem.button?.toolTip = appModel.switcherToolTip
     }
 
     private func observeModel() {
         withObservationTracking {
             _ = appModel.autoFixEnabled
+            _ = appModel.permissionState
+            _ = appModel.monitoringState
         } onChange: { [weak self] in
             Task { @MainActor in
                 self?.updateAppearance()

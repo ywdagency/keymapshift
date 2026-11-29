@@ -23,7 +23,7 @@ final class SettingsWindowPresenter: NSObject, NSWindowDelegate {
             rootView: SettingsView(appModel: appModel, coordinator: coordinator)
         )
         let window = NSWindow(contentViewController: hostingController)
-        window.title = "TypeSwitch Settings"
+        window.title = "\(AppConstants.applicationName) Settings"
         window.styleMask = [.titled, .closable]
         window.isReleasedWhenClosed = false
         window.delegate = self

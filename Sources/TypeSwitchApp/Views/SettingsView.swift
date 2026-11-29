@@ -119,7 +119,7 @@ private struct GeneralSettingsView: View {
                     }
                 }
                 if appModel.permissionState.isReadyForManualCorrection == false {
-                    Text("Enable TypeSwitch on the page that opens. If it is missing, click + and add the app shown in Finder.")
+                    Text("Enable this app on the page that opens. If it is missing, click + and add the copy shown in Finder. If it is already enabled but access is still missing after restarting, remove its old entry with − and add this copy again.")
                         .font(.caption)
                         .foregroundStyle(.secondary)
                     HStack {

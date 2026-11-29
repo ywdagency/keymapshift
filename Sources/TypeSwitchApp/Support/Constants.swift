@@ -2,6 +2,8 @@ import Foundation
 
 enum AppConstants {
     static let bundleIdentifier = "com.dmvishnyak.typeswitch"
+    static let applicationBundleIdentifiers = [bundleIdentifier, "com.dmvishnyak.typeswitch.dev"]
+    static let applicationName = Bundle.main.object(forInfoDictionaryKey: "CFBundleDisplayName") as? String ?? "TypeSwitch"
     static let usEnglishSourceID = "com.apple.keylayout.US"
     static let russianSourceID = "com.apple.keylayout.Russian"
     static let ukrainianSourceID = "com.apple.keylayout.Ukrainian"

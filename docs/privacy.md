@@ -22,7 +22,7 @@ TypeSwitch needs Input Monitoring to observe keyboard events through an active s
 
 Ordinary apps do not need to be registered. TypeSwitch first attempts AX replacement. If an app exposes an empty or unusable AX text model, a bounded fallback may post local delete and physical keyboard events for exactly the observed dictionary-backed token and delimiter. It does not use the clipboard, screen capture, OCR, network calls, or raw diagnostic logging. It never runs after a secure-input, password, terminal, non-writable-context, or ignored-app refusal.
 
-These permissions are user-granted macOS privacy permissions. Internal testing must launch TypeSwitch as a `.app` bundle with a stable bundle identifier (`com.dmvishnyak.typeswitch`) before granting permissions, because macOS Privacy & Security panes list bundled apps more reliably than raw SwiftPM executables. The dev build installs to `~/Applications/TypeSwitch.app` to keep the TCC identity and user selection path stable.
+These permissions are user-granted macOS privacy permissions. The daily release keeps the stable identifier `com.dmvishnyak.typeswitch` and its Developer ID signing team. Source testing uses the separate `com.dmvishnyak.typeswitch.dev` bundle at `~/Applications/TypeSwitch Dev.app`, with independent preferences, permissions, and a `TypeSwitch Dev` application-support directory for redacted diagnostics. Permission checks run locally every three seconds and on activation/wake without prompting, reading typed text, or modifying macOS's privacy database. Only an explicit Enable action requests permission. A signing-identity migration can require a one-time manual grant repair; the application cannot grant access to itself.
 
 Apple references checked for the current permission/API model:
 
