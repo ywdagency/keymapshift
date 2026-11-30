@@ -6,20 +6,20 @@ body:
     attributes:
       value: |
         Use synthetic text only. Do not include credentials, private typed text, learned words, or unreviewed diagnostics.
-        For security or privacy defects, use [private vulnerability reporting](https://github.com/ywdagency/typeswitch/security/advisories/new).
+        For security or privacy defects, use [private vulnerability reporting](https://github.com/ywdagency/keymapshift/security/advisories/new).
   - type: input
     id: environment
     attributes:
       label: Environment
-      description: macOS version, TypeSwitch commit, target app name and version.
-      placeholder: macOS 15.x, TypeSwitch commit abc1234, TextEdit
+      description: macOS version, KeymapShift commit, target app name and version.
+      placeholder: macOS 15.x, KeymapShift commit abc1234, TextEdit
     validations:
       required: true
   - type: input
     id: layouts
     attributes:
       label: Keyboard layouts and permissions
-      description: Enabled layouts, active layout, and the permission status shown in TypeSwitch.
+      description: Enabled layouts, active layout, and the permission status shown in KeymapShift.
     validations:
       required: true
   - type: textarea

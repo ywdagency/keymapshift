@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+KeymapShift 0.2.5 (build 8) renames TypeSwitch. Existing release and development installations retain their respective preferences, dictionaries, exceptions, and signing identities. The installer recognizes both bundle filenames.
+
+## TypeSwitch 0.2.4 candidate
+
 Preparing 0.2.4 build 7 with a compact permission window and one primary action. The 0.2.2 build 5 candidate was signed, notarized, verified, and installed locally; the public download remains 0.2.1.
 
 - Add a native visual permission guide, live setup status, and a draggable application fallback. Require Accessibility alone, which covers both event listening and posting; keep event-tap confirmation mandatory.
@@ -14,7 +18,7 @@ Verification: 217 Swift tests pass in the serial local run and 27 Python tooling
 
 ## 0.2.1 — 2026-10-22
 
-Published build 4 as a signed, notarized universal release with session input-source restoration alongside explicit application layout rules. See [release notes and downloads](https://github.com/ywdagency/typeswitch/releases/tag/v0.2.1).
+Published build 4 as a signed, notarized universal release with session input-source restoration alongside explicit application layout rules. See [release notes and downloads](https://github.com/ywdagency/keymapshift/releases/tag/v0.2.1).
 
 ### Added
 
@@ -26,7 +30,7 @@ Published build 4 as a signed, notarized universal release with session input-so
 
 ## 0.2.0 — 2026-10-22
 
-Published build 3 as a signed, notarized universal prerelease with application layout rules and the Accessibility discovery stall fix. See [release notes and downloads](https://github.com/ywdagency/typeswitch/releases/tag/v0.2.0).
+Published build 3 as a signed, notarized universal prerelease with application layout rules and the Accessibility discovery stall fix. See [release notes and downloads](https://github.com/ywdagency/keymapshift/releases/tag/v0.2.0).
 
 ### Added
 
@@ -43,7 +47,7 @@ Published build 3 as a signed, notarized universal prerelease with application l
 
 ## 0.1.0 — 2026-10-13
 
-Published the first signed, notarized universal macOS DMG as an experimental prerelease (build 2). See [release notes and downloads](https://github.com/ywdagency/typeswitch/releases/tag/v0.1.0).
+Published the first signed, notarized universal macOS DMG as an experimental prerelease (build 2). See [release notes and downloads](https://github.com/ywdagency/keymapshift/releases/tag/v0.1.0).
 
 ### Fixed
 

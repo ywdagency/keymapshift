@@ -2,37 +2,37 @@
 import PackageDescription
 
 let package = Package(
-    name: "TypeSwitch",
+    name: "KeymapShift",
     defaultLocalization: "en",
     platforms: [
         .macOS(.v15)
     ],
     products: [
         .executable(
-            name: "TypeSwitch",
-            targets: ["TypeSwitchApp"]
+            name: "KeymapShift",
+            targets: ["KeymapShiftApp"]
         ),
         .executable(
-            name: "TypeSwitchTestHost",
-            targets: ["TypeSwitchTestHost"]
+            name: "KeymapShiftTestHost",
+            targets: ["KeymapShiftTestHost"]
         )
     ],
     targets: [
         .executableTarget(
-            name: "TypeSwitchApp",
-            path: "Sources/TypeSwitchApp",
+            name: "KeymapShiftApp",
+            path: "Sources/KeymapShiftApp",
             resources: [
                 .process("Resources")
             ]
         ),
         .executableTarget(
-            name: "TypeSwitchTestHost",
-            path: "Sources/TypeSwitchTestHost"
+            name: "KeymapShiftTestHost",
+            path: "Sources/KeymapShiftTestHost"
         ),
         .testTarget(
-            name: "TypeSwitchTests",
-            dependencies: ["TypeSwitchApp"],
-            path: "Tests/TypeSwitchTests"
+            name: "KeymapShiftTests",
+            dependencies: ["KeymapShiftApp"],
+            path: "Tests/KeymapShiftTests"
         )
     ]
 )

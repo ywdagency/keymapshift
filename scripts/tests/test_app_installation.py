@@ -17,8 +17,8 @@ class AppInstallationTests(unittest.TestCase):
         self.temp = tempfile.TemporaryDirectory()
         self.addCleanup(self.temp.cleanup)
         root = Path(self.temp.name).resolve()
-        self.source = root / "build/TypeSwitch.app"
-        self.destination = root / "Applications/TypeSwitch.app"
+        self.source = root / "build/KeymapShift.app"
+        self.destination = root / "Applications/KeymapShift.app"
         self.signatures = {}
         self.requirements = {}
         self.commands = []
@@ -27,7 +27,7 @@ class AppInstallationTests(unittest.TestCase):
         for app, version in ((self.source, "2"), (self.destination, "1")):
             (app / "Contents").mkdir(parents=True)
             (app / "Contents/Info.plist").write_bytes(plistlib.dumps({
-                "CFBundleIdentifier": "com.dmvishnyak.typeswitch", "CFBundleExecutable": "TypeSwitch",
+                "CFBundleIdentifier": "com.dmvishnyak.typeswitch", "CFBundleExecutable": "KeymapShift",
                 "CFBundleVersion": version,
             }))
             (app / "marker").write_text(version)
@@ -72,7 +72,50 @@ class AppInstallationTests(unittest.TestCase):
         installer.install(self.source, self.destination)
         self.assertEqual((self.destination / "marker").read_text(), "2")
         self.assertTrue(any(args[0] == "ditto" for args in self.commands))
-        self.assertFalse(list(self.destination.parent.glob(".typeswitch-install-*")))
+        self.assertFalse(list(self.destination.parent.glob(".keymapshift-install-*")))
+
+    def legacy_installation(self):
+        legacy = self.destination.with_name("TypeSwitch.app")
+        self.destination.rename(legacy)
+        info = legacy / "Contents/Info.plist"
+        values = plistlib.loads(info.read_bytes())
+        values["CFBundleExecutable"] = "TypeSwitch"
+        info.write_bytes(plistlib.dumps(values))
+        self.signatures[str(legacy)] = self.signatures[str(self.destination)]
+        self.requirements[str(legacy)] = self.requirements[str(self.destination)]
+        return legacy
+
+    def test_upgrade_replaces_only_the_matching_legacy_app(self):
+        legacy = self.legacy_installation()
+        installer.install(self.source, self.destination)
+        self.assertFalse(legacy.exists())
+        self.assertEqual((self.destination / "marker").read_text(), "2")
+
+    def test_running_legacy_app_or_conflicting_installations_are_preserved(self):
+        legacy = self.legacy_installation()
+        with patch.object(installer, "is_running", side_effect=lambda app: app == legacy):
+            with self.assertRaises(installer.InstallationError):
+                installer.install(self.source, self.destination)
+        self.assertFalse(self.destination.exists())
+        self.destination.mkdir()
+        with self.assertRaises(installer.InstallationError):
+            installer.install(self.source, self.destination)
+        self.assertEqual((legacy / "marker").read_text(), "1")
+        self.assertFalse(any(args[0] == "ditto" for args in self.commands))
+
+    def test_legacy_rollback_restores_original_filename(self):
+        legacy = self.legacy_installation()
+        rename = Path.rename
+
+        def fail_final_move(path, target):
+            if target == self.destination:
+                raise OSError("fixture rename failure")
+            return rename(path, target)
+
+        with patch.object(Path, "rename", fail_final_move), self.assertRaises(OSError):
+            installer.install(self.source, self.destination)
+        self.assertEqual((legacy / "marker").read_text(), "1")
+        self.assertFalse(self.destination.exists())
 
     def test_development_certificate_cannot_replace_daily_release(self):
         self.signatures[str(self.source)] = "development"
@@ -126,7 +169,7 @@ class AppInstallationTests(unittest.TestCase):
     def test_failed_final_rename_restores_previous_app(self):
         rename = Path.rename
         def fail_staged(path, target):
-            if path.name == "TypeSwitch.app" and path.parent.name.startswith(".typeswitch-install-"):
+            if path.name == "KeymapShift.app" and path.parent.name.startswith(".keymapshift-install-"):
                 raise OSError("fixture rename failure")
             return rename(path, target)
         with patch.object(Path, "rename", fail_staged), self.assertRaises(OSError):
@@ -136,12 +179,12 @@ class AppInstallationTests(unittest.TestCase):
     def test_failed_rollback_keeps_backup_for_recovery(self):
         rename = Path.rename
         def fail_move_and_rollback(path, target):
-            if path.parent.name.startswith(".typeswitch-install-"):
+            if path.parent.name.startswith(".keymapshift-install-"):
                 raise OSError("fixture volume failure")
             return rename(path, target)
         with patch.object(Path, "rename", fail_move_and_rollback), self.assertRaises(OSError):
             installer.install(self.source, self.destination)
-        backups = list(self.destination.parent.glob(".typeswitch-install-*/previous.app/marker"))
+        backups = list(self.destination.parent.glob(".keymapshift-install-*/previous.app/marker"))
         self.assertEqual(len(backups), 1)
         self.assertEqual(backups[0].read_text(), "1")
 

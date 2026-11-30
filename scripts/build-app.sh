@@ -4,17 +4,17 @@ set -euo pipefail
 
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 CONFIGURATION="${CONFIGURATION:-debug}"
-VERSION="${VERSION:-0.2.4}"
-BUILD_NUMBER="${BUILD_NUMBER:-7}"
+VERSION="${VERSION:-0.2.5}"
+BUILD_NUMBER="${BUILD_NUMBER:-8}"
 CODE_SIGN_IDENTITY="${CODE_SIGN_IDENTITY:--}"
 APP_VARIANT="${APP_VARIANT:-release}"
 case "$APP_VARIANT" in
     release)
-        APP_NAME="TypeSwitch"
+        APP_NAME="KeymapShift"
         APP_BUNDLE_ID="com.dmvishnyak.typeswitch"
         ;;
     development)
-        APP_NAME="TypeSwitch Dev"
+        APP_NAME="KeymapShift Dev"
         APP_BUNDLE_ID="com.dmvishnyak.typeswitch.dev"
         ;;
     *) echo 'APP_VARIANT must be release or development.' >&2; exit 1 ;;
@@ -30,29 +30,29 @@ if [[ "$CONFIGURATION" != debug && "$CONFIGURATION" != release ]]; then
     exit 1
 fi
 
-BUILD_ARGS=(--configuration "$CONFIGURATION" --product TypeSwitch)
+BUILD_ARGS=(--configuration "$CONFIGURATION" --product KeymapShift)
 if [[ "${BUILD_UNIVERSAL:-0}" == 1 ]]; then
     BUILD_ARGS+=(--arch arm64 --arch x86_64)
 fi
 cd "$ROOT_DIR"
 swift build "${BUILD_ARGS[@]}"
 BIN_DIR="$(swift build "${BUILD_ARGS[@]}" --show-bin-path)"
-test -d "$BIN_DIR/TypeSwitch_TypeSwitchApp.bundle"
+test -d "$BIN_DIR/KeymapShift_KeymapShiftApp.bundle"
 
 rm -rf "$APP_PATH"
 mkdir -p "$APP_PATH/Contents/MacOS" "$APP_PATH/Contents/Resources/Legal/docs"
-cp "$BIN_DIR/TypeSwitch" "$APP_PATH/Contents/MacOS/TypeSwitch"
-chmod +x "$APP_PATH/Contents/MacOS/TypeSwitch"
-ditto "$BIN_DIR/TypeSwitch_TypeSwitchApp.bundle" "$APP_PATH/Contents/Resources/TypeSwitch_TypeSwitchApp.bundle"
-cp "$ROOT_DIR/Sources/TypeSwitchApp/Resources/AppIcon.icns" "$APP_PATH/Contents/Resources/AppIcon.icns"
+cp "$BIN_DIR/KeymapShift" "$APP_PATH/Contents/MacOS/KeymapShift"
+chmod +x "$APP_PATH/Contents/MacOS/KeymapShift"
+ditto "$BIN_DIR/KeymapShift_KeymapShiftApp.bundle" "$APP_PATH/Contents/Resources/KeymapShift_KeymapShiftApp.bundle"
+cp "$ROOT_DIR/Sources/KeymapShiftApp/Resources/AppIcon.icns" "$APP_PATH/Contents/Resources/AppIcon.icns"
 cp "$ROOT_DIR/LICENSE" "$APP_PATH/Contents/Resources/Legal/LICENSE"
 cp "$ROOT_DIR/docs/third-party-notices.md" "$APP_PATH/Contents/Resources/Legal/docs/third-party-notices.md"
 ditto "$ROOT_DIR/LICENSES" "$APP_PATH/Contents/Resources/Legal/LICENSES"
 cat > "$APP_PATH/Contents/Resources/Legal/SOURCE.txt" <<SOURCE
-TypeSwitch $VERSION (build $BUILD_NUMBER, $CONFIGURATION configuration)
+KeymapShift $VERSION (build $BUILD_NUMBER, $CONFIGURATION configuration)
 Source, bundled dictionary inputs, transformation scripts, and license notices:
-https://github.com/ywdagency/typeswitch
-Release source: https://github.com/ywdagency/typeswitch/tree/v$VERSION
+https://github.com/ywdagency/keymapshift
+Release source: https://github.com/ywdagency/keymapshift/tree/v$VERSION
 Release tags become available after publication.
 Build revision: $(git rev-parse HEAD)
 SOURCE
@@ -63,7 +63,7 @@ cat > "$APP_PATH/Contents/Info.plist" <<PLIST
 <plist version="1.0"><dict>
     <key>CFBundleDevelopmentRegion</key><string>en</string>
     <key>CFBundleDisplayName</key><string>$APP_NAME</string>
-    <key>CFBundleExecutable</key><string>TypeSwitch</string>
+    <key>CFBundleExecutable</key><string>KeymapShift</string>
     <key>CFBundleIdentifier</key><string>$APP_BUNDLE_ID</string>
     <key>CFBundleIconFile</key><string>AppIcon</string>
     <key>CFBundleInfoDictionaryVersion</key><string>6.0</string>
@@ -73,7 +73,7 @@ cat > "$APP_PATH/Contents/Info.plist" <<PLIST
     <key>CFBundleVersion</key><string>$BUILD_NUMBER</string>
     <key>LSMinimumSystemVersion</key><string>15.0</string>
     <key>LSUIElement</key><true/>
-    <key>NSHumanReadableCopyright</key><string>Copyright © 2026 TypeSwitch contributors.</string>
+    <key>NSHumanReadableCopyright</key><string>Copyright © 2026 KeymapShift contributors.</string>
 </dict></plist>
 PLIST
 printf 'APPL????' > "$APP_PATH/Contents/PkgInfo"

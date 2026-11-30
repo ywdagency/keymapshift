@@ -1,6 +1,6 @@
-# Contributing to TypeSwitch
+# Contributing to KeymapShift
 
-TypeSwitch is an experimental macOS utility. Read the [architecture](docs/architecture.md), [privacy model](docs/privacy.md), and [compatibility matrix](docs/compatibility.md) before changing correction behavior. A missed correction is preferable to changing the wrong text.
+KeymapShift is an experimental macOS utility. Read the [architecture](docs/architecture.md), [privacy model](docs/privacy.md), and [compatibility matrix](docs/compatibility.md) before changing correction behavior. A missed correction is preferable to changing the wrong text.
 
 ## Development
 

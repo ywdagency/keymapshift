@@ -5,7 +5,7 @@ import re
 from russian_inflections import generate_resources
 
 ROOT = Path(__file__).resolve().parents[1]
-RESOURCE_DIR = ROOT / "Sources" / "TypeSwitchApp" / "Resources" / "FrequencyWords"
+RESOURCE_DIR = ROOT / "Sources" / "KeymapShiftApp" / "Resources" / "FrequencyWords"
 
 FREQUENCY_SOURCES = {
     "english.txt": {

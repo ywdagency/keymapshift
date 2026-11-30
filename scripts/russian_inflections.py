@@ -94,4 +94,4 @@ def generate_resources(resource_dir):
 
 
 if __name__ == "__main__":
-    generate_resources(Path(__file__).resolve().parents[1] / "Sources/TypeSwitchApp/Resources/FrequencyWords")
+    generate_resources(Path(__file__).resolve().parents[1] / "Sources/KeymapShiftApp/Resources/FrequencyWords")

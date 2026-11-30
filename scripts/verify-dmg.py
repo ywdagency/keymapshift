@@ -30,11 +30,13 @@ def verify_checksum(dmg: Path) -> None:
 
 
 def verify_contents(image: Path, source: Path, version: str, build: str, preview: bool) -> Path:
-    app = image / "TypeSwitch.app"
+    app = image / "KeymapShift.app"
     info = plistlib.loads((app / "Contents/Info.plist").read_bytes())
     expected = {
         "CFBundleIdentifier": "com.dmvishnyak.typeswitch",
-        "CFBundleExecutable": "TypeSwitch",
+        "CFBundleExecutable": "KeymapShift",
+        "CFBundleName": "KeymapShift",
+        "CFBundleDisplayName": "KeymapShift",
         "CFBundleShortVersionString": version,
         "CFBundleVersion": build,
         "LSMinimumSystemVersion": "15.0",
@@ -52,7 +54,7 @@ def verify_contents(image: Path, source: Path, version: str, build: str, preview
     if (image / "PREVIEW.txt").exists() != preview:
         raise VerificationError("Preview label does not match the verification mode.")
     resources = app / "Contents/Resources"
-    bundle = resources / "TypeSwitch_TypeSwitchApp.bundle"
+    bundle = resources / "KeymapShift_KeymapShiftApp.bundle"
     if not (resources / "AppIcon.icns").is_file() or not bundle.is_dir():
         raise VerificationError("App resources are missing.")
     for name in ("english.txt", "russian.txt", "ukrainian.txt"):
@@ -83,7 +85,7 @@ def run(*args: str) -> str:
 def validate_ticket(path: Path) -> None:
     helper = Path(__file__).resolve().parent / "lib/notarization.sh"
     run("bash", "-c", 'set -euo pipefail; source "$1"; stapler_with_retry validate "$2"',
-        "typeswitch-verification", str(helper), str(path))
+        "keymapshift-verification", str(helper), str(path))
 
 
 def main() -> None:
@@ -102,13 +104,13 @@ def main() -> None:
             run("codesign", "--verify", "--strict", str(dmg))
             validate_ticket(dmg)
             run("spctl", "--assess", "--type", "open", "--context", "context:primary-signature", str(dmg))
-        with tempfile.TemporaryDirectory(prefix="typeswitch-image-check-") as mount:
+        with tempfile.TemporaryDirectory(prefix="keymapshift-image-check-") as mount:
             run("hdiutil", "attach", "-readonly", "-nobrowse", "-mountpoint", mount, str(dmg))
             try:
                 app = verify_contents(Path(mount), args.source_dir, args.version, args.build_number, args.preview)
                 run("codesign", "--verify", "--deep", "--strict", str(app))
                 for architecture in ("arm64", "x86_64"):
-                    run("lipo", str(app / "Contents/MacOS/TypeSwitch"), "-verify_arch", architecture)
+                    run("lipo", str(app / "Contents/MacOS/KeymapShift"), "-verify_arch", architecture)
                 if not args.preview:
                     signature = run("codesign", "-dvvv", str(app))
                     if "Authority=Developer ID Application:" not in signature or "runtime" not in signature or "Timestamp=" not in signature:

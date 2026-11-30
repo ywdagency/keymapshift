@@ -1,31 +1,31 @@
-# TypeSwitch
+# KeymapShift
 
-[![Swift verification](https://github.com/ywdagency/typeswitch/actions/workflows/ci.yml/badge.svg)](https://github.com/ywdagency/typeswitch/actions/workflows/ci.yml)
+[![Swift verification](https://github.com/ywdagency/keymapshift/actions/workflows/ci.yml/badge.svg)](https://github.com/ywdagency/keymapshift/actions/workflows/ci.yml)
 
 A native macOS menu bar utility that corrects words typed with the wrong keyboard layout. Built with Swift 6, SwiftUI, AppKit, CoreGraphics, and Accessibility APIs, with all text processing on the Mac.
 
 > [!WARNING]
 > Automated tests cover the core logic and simulated text controls; the manual cross-app compatibility matrix is incomplete. Do not rely on it for important text. Version 0.2.1 is available as a signed, notarized release.
 
-Source candidate **0.2.4 (build 7)** adds a visual setup guide requiring only Accessibility, alongside stable signing and permission recovery. It has not been published; the current download remains 0.2.1. See [candidate release notes](docs/releases/0.2.4.md).
+KeymapShift is the new name for TypeSwitch. The first KeymapShift candidate is **0.2.5 (build 8)**. The current public download is TypeSwitch 0.2.1. See [candidate release notes](docs/releases/0.2.5.md).
 
 ## Installation
 
-**[Download TypeSwitch 0.2.1 for macOS](https://github.com/ywdagency/typeswitch/releases/download/v0.2.1/TypeSwitch-0.2.1-macOS-universal.dmg)** — universal app for Apple silicon and Intel Macs running macOS 15 or newer. No Xcode or Python is needed to run it.
+**[Download TypeSwitch 0.2.1 for macOS](https://github.com/ywdagency/keymapshift/releases/download/v0.2.1/TypeSwitch-0.2.1-macOS-universal.dmg)** — universal app for Apple silicon and Intel Macs running macOS 15 or newer. No Xcode or Python is needed to run it.
 
-Open the DMG, drag TypeSwitch into Applications, then open the installed app and grant Input Monitoring and Accessibility through Settings → General. The app is signed with Developer ID, notarized by Apple, and passed Gatekeeper checks. See [release notes](https://github.com/ywdagency/typeswitch/releases/tag/v0.2.1), the [SHA-256 checksum](https://github.com/ywdagency/typeswitch/releases/download/v0.2.1/TypeSwitch-0.2.1-macOS-universal.dmg.sha256), and [installation instructions](docs/installation.md). The [distribution guide](docs/distribution.md) covers building release packages.
+Open the DMG, drag TypeSwitch into Applications, then open the installed app and grant Input Monitoring and Accessibility through Settings → General. The app is signed with Developer ID, notarized by Apple, and passed Gatekeeper checks. See [release notes](https://github.com/ywdagency/keymapshift/releases/tag/v0.2.1), the [SHA-256 checksum](https://github.com/ywdagency/keymapshift/releases/download/v0.2.1/TypeSwitch-0.2.1-macOS-universal.dmg.sha256), and [installation instructions](docs/installation.md). The [distribution guide](docs/distribution.md) covers building release packages.
 
 ## What it does
 
-When a dictionary-backed word such as `ghbdtn` is typed with the US English layout, TypeSwitch can replace it with `привет` and switch the input source. It supports English, Russian, and Ukrainian layouts, refuses ambiguous candidates, and lets the user pause correction or ignore individual apps.
+When a dictionary-backed word such as `ghbdtn` is typed with the US English layout, KeymapShift can replace it with `привет` and switch the input source. It supports English, Russian, and Ukrainian layouts, refuses ambiguous candidates, and lets the user pause correction or ignore individual apps.
 
 Russian recognition includes inflected forms validated by bundled Hunspell rules, such as `rjgbhjdfybtv` → `копированием`, even when that form is absent from the flat word list.
 
 The menu bar app includes language settings, a configurable pause/resume shortcut, local learned corrections, and immediate Esc undo for the most recent correction. Esc restores the original word and input source while preserving the delimiter. A successful Esc undo immediately saves a permanent exception for that exact spelling in its original layout, without an additional prompt. Exceptions stay on this Mac and can be removed in Settings → Exceptions.
 
-Settings → App Layouts associates an application with an enabled macOS input source. Use + to choose an app, then select its layout. The rule runs when an app window becomes active, including returning to an already-running app or opening another window. Background launches do not trigger it. You can change the language manually afterward; it is selected again only on the next window activation. Rules remain local, require Accessibility for window detection, and skip secure/password and terminal contexts. Ignored Apps continues to control text correction independently. If a configured source is unavailable, TypeSwitch keeps the current source instead of substituting another layout.
+Settings → App Layouts associates an application with an enabled macOS input source. Use + to choose an app, then select its layout. The rule runs when an app window becomes active, including returning to an already-running app or opening another window. Background launches do not trigger it. You can change the language manually afterward; it is selected again only on the next window activation. Rules remain local, require Accessibility for window detection, and skip secure/password and terminal contexts. Ignored Apps continues to control text correction independently. If a configured source is unavailable, KeymapShift keeps the current source instead of substituting another layout.
 
-While App Layouts has at least one rule, TypeSwitch also remembers the last input source used in other applications during the current session. Returning from Resolve to an editor where Russian was selected restores Russian. An explicit app rule takes priority over this session memory. Manual language changes update the remembered source; nothing is restored on duplicate focus notifications. Session memory is cleared on restart or when the last rule is removed. Unavailable remembered sources and unsafe contexts leave the current layout unchanged.
+While App Layouts has at least one rule, KeymapShift also remembers the last input source used in other applications during the current session. Returning from Resolve to an editor where Russian was selected restores Russian. An explicit app rule takes priority over this session memory. Manual language changes update the remembered source; nothing is restored on duplicate focus notifications. Session memory is cleared on restart or when the last rule is removed. Unavailable remembered sources and unsafe contexts leave the current layout unchanged.
 
 One curated dictionary protects known uppercase abbreviations in their source language and recognizes them on the wrong layout. For example, Russian `ГЫИ`, `ЫВ`, and `ЫВШ` become `USB`, `SD`, and `SDI`; Ukrainian `ГІИ`, `ІВ`, and `ІВШ` produce the same results. Recognition requires uppercase input consistent with the reported source layout, a valid abbreviation target, and no competing dictionary target or valid source word. Capitalization alone does not prevent correction: `LFKMIT` still becomes `ДАЛЬШЕ`. Unlisted abbreviations can be added as local exceptions, which match both the layout and letter case.
 
@@ -51,8 +51,8 @@ Read the [architecture](docs/architecture.md), [privacy model](docs/privacy.md),
 Requires macOS 15 or newer and a Swift 6 toolchain with macOS SDK support, such as Xcode command line tools. There are no third-party Swift package dependencies or API keys to configure.
 
 ```sh
-git clone https://github.com/ywdagency/typeswitch.git
-cd typeswitch
+git clone https://github.com/ywdagency/keymapshift.git
+cd keymapshift
 swift build
 swift test
 python3 -m unittest discover -s scripts/tests
@@ -64,12 +64,12 @@ For a locally built app bundle that macOS can list in Privacy & Security:
 
 ```sh
 ./scripts/build-dev-app.sh
-open ~/Applications/TypeSwitch\ Dev.app
+open ~/Applications/KeymapShift\ Dev.app
 ```
 
-The script installs a separate **TypeSwitch Dev** app to `~/Applications/TypeSwitch Dev.app`, with bundle ID `com.dmvishnyak.typeswitch.dev`. It requires a stable signing certificate and refuses ad-hoc installation, because ad-hoc privacy grants can be invalidated whenever code changes. Development builds have separate preferences and permissions and cannot overwrite the daily release. Only one channel may run at a time. The script does not notarize or upload the app.
+The script installs a separate **KeymapShift Dev** app to `~/Applications/KeymapShift Dev.app`, with bundle ID `com.dmvishnyak.typeswitch.dev`. It requires a stable signing certificate and refuses ad-hoc installation, because ad-hoc privacy grants can be invalidated whenever code changes. Development builds have separate preferences and permissions and cannot overwrite the daily release. Only one channel may run at a time. The script does not notarize or upload the app.
 
-For the source candidate, grant Accessibility only if you intend to test the utility. A visual Permission Setup window opens at first launch without access and can be reopened from Settings → General. Choose **Open System Settings** and turn on TypeSwitch. **Can’t find TypeSwitch?** opens help for adding the app manually. Accessibility covers the app's event listening and posting, so a separate Input Monitoring grant is unnecessary. Nonprompting permission checks run at startup, every three seconds, on application activation, and after wake. The menu reports missing access or failed monitoring instead of a working switcher. `Control+Option+Space` is the default pause/resume shortcut. See [testing](docs/testing.md) for the controlled test host and refusal checks.
+For the source candidate, grant Accessibility only if you intend to test the utility. A visual Permission Setup window opens at first launch without access and can be reopened from Settings → General. Choose **Open System Settings** and turn on KeymapShift. **Can’t find KeymapShift?** opens help for adding the app manually. Accessibility covers the app's event listening and posting, so a separate Input Monitoring grant is unnecessary. Nonprompting permission checks run at startup, every three seconds, on application activation, and after wake. The menu reports missing access or failed monitoring instead of a working switcher. `Control+Option+Space` is the default pause/resume shortcut. See [testing](docs/testing.md) for the controlled test host and refusal checks.
 
 ## Privacy and limitations
 
@@ -79,8 +79,8 @@ The project does not claim universal editor support. Secure fields, terminal-lik
 
 ## Contributing and reporting issues
 
-See [CONTRIBUTING.md](CONTRIBUTING.md) for development checks, dictionary changes, and compatibility reports. Use the [issue templates](https://github.com/ywdagency/typeswitch/issues/new/choose) with synthetic example text. Report possible privacy or security defects through [private vulnerability reporting](https://github.com/ywdagency/typeswitch/security/advisories/new), following [SECURITY.md](SECURITY.md). Recent changes are recorded in the [changelog](CHANGELOG.md).
+See [CONTRIBUTING.md](CONTRIBUTING.md) for development checks, dictionary changes, and compatibility reports. Use the [issue templates](https://github.com/ywdagency/keymapshift/issues/new/choose) with synthetic example text. Report possible privacy or security defects through [private vulnerability reporting](https://github.com/ywdagency/keymapshift/security/advisories/new), following [SECURITY.md](SECURITY.md). Recent changes are recorded in the [changelog](CHANGELOG.md).
 
 ## Author and licensing
 
-Created by Dmitry Vyshniak. TypeSwitch source code is under the [MIT License](LICENSE). Bundled dictionary data has separate upstream terms, including CC BY-SA 4.0 and GPL-3.0 for Ukrainian Hunspell material. The MIT License does not relicense those data files. Complete copied notices, source links, and transformation details are in [third-party notices](docs/third-party-notices.md) and [LICENSES](LICENSES/).
+Created by Dmitry Vyshniak. KeymapShift source code is under the [MIT License](LICENSE). Bundled dictionary data has separate upstream terms, including CC BY-SA 4.0 and GPL-3.0 for Ukrainian Hunspell material. The MIT License does not relicense those data files. Complete copied notices, source links, and transformation details are in [third-party notices](docs/third-party-notices.md) and [LICENSES](LICENSES/).

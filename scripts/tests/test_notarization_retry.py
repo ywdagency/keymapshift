@@ -7,7 +7,7 @@ import unittest
 
 class NotarizationRetryTests(unittest.TestCase):
     def run_stapler(self, failures, code, operation):
-        with tempfile.TemporaryDirectory(prefix="typeswitch-stapler-test-") as temp:
+        with tempfile.TemporaryDirectory(prefix="keymapshift-stapler-test-") as temp:
             root = Path(temp)
             (root / "xcrun").write_text('''#!/bin/bash
 test "$1" = stapler && test "$2" = "$OPERATION" || exit 64
@@ -28,7 +28,7 @@ if [[ "$count" -le "$FAILURES" ]]; then exit "$FAILURE_CODE"; fi
                 TARGET_FILE=str(root / "target"), DELAY_FILE=str(root / "delays"),
                 OPERATION=operation,
             )
-            target = str(root / "TypeSwitch image.dmg")
+            target = str(root / "KeymapShift image.dmg")
             result = subprocess.run(
                 ["bash", "-c", 'set -euo pipefail; source "$1"; stapler_with_retry "$2" "$3"', "test", str(helper), operation, target],
                 env=env, capture_output=True, text=True,

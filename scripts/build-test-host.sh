@@ -3,7 +3,7 @@ set -euo pipefail
 
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 CONFIGURATION="${CONFIGURATION:-debug}"
-APP_NAME="TypeSwitchTestHost"
+APP_NAME="KeymapShiftTestHost"
 APP_BUNDLE_ID="com.dmvishnyak.typeswitch.testhost"
 BUILD_APP_PATH="$ROOT_DIR/.build/${APP_NAME}.app"
 INSTALL_DIR="${INSTALL_DIR:-$HOME/Applications}"
@@ -33,15 +33,15 @@ cat > "$CONTENTS_PATH/Info.plist" <<PLIST
     <key>CFBundleDevelopmentRegion</key>
     <string>en</string>
     <key>CFBundleDisplayName</key>
-    <string>TypeSwitch Test Host</string>
+    <string>KeymapShift Test Host</string>
     <key>CFBundleExecutable</key>
-    <string>TypeSwitchTestHost</string>
+    <string>KeymapShiftTestHost</string>
     <key>CFBundleIdentifier</key>
     <string>${APP_BUNDLE_ID}</string>
     <key>CFBundleInfoDictionaryVersion</key>
     <string>6.0</string>
     <key>CFBundleName</key>
-    <string>TypeSwitch Test Host</string>
+    <string>KeymapShift Test Host</string>
     <key>CFBundlePackageType</key>
     <string>APPL</string>
     <key>CFBundleShortVersionString</key>

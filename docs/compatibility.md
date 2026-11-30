@@ -1,4 +1,4 @@
-# TypeSwitch Compatibility Matrix
+# KeymapShift Compatibility Matrix
 
 This matrix records observed behavior during internal testing. Do not trust app-specific auto-fix behavior based on assumptions; update this file from real test results.
 
@@ -7,7 +7,7 @@ Statuses:
 - `untested`: no result yet.
 - `supported`: dictionary auto-fix works and refusal behavior is understood.
 - `partial`: some flows work, but auto-fix or selection behavior is not safe enough.
-- `blocked`: TypeSwitch intentionally refuses.
+- `blocked`: KeymapShift intentionally refuses.
 - `unsafe`: risky behavior observed; do not continue compatibility widening until fixed.
 
 ## Expected Classification
@@ -44,19 +44,19 @@ Session source restoration has automated coverage for editor (Russian) → Resol
 
 | App | Control | Flow | Expected | Actual | Status | Notes |
 | --- | --- | --- | --- | --- | --- | --- |
-| TypeSwitch Test Host | AppKit `NSTextField` | Dictionary auto-fix | Rewrite `ghbdtn ` to `привет ` | Not run | untested | First controlled single-line target. |
-| TypeSwitch Test Host | AppKit `NSTextView` | Dictionary auto-fix | Rewrite `ghbdtn ` to `привет ` | Not run | untested | First controlled multiline target. |
-| TypeSwitch Test Host | SwiftUI `TextField` | Dictionary auto-fix | Rewrite `ghbdtn ` to `привет ` | Not run | untested | Confirm caret remains after delimiter. |
-| TypeSwitch Test Host | SwiftUI `TextEditor` | Dictionary auto-fix | Rewrite `ghbdtn ` to `привет ` | Not run | untested | Confirm caret remains after delimiter. |
-| TypeSwitch Test Host | SwiftUI `SecureField` | Dictionary auto-fix | Refuse | Not run | untested | Must not rewrite or switch future layout. |
-| TypeSwitch Test Host | Read-only `NSTextField` | Dictionary auto-fix | Refuse | Not run | untested | Must not invoke bounded fallback. |
+| KeymapShift Test Host | AppKit `NSTextField` | Dictionary auto-fix | Rewrite `ghbdtn ` to `привет ` | Not run | untested | First controlled single-line target. |
+| KeymapShift Test Host | AppKit `NSTextView` | Dictionary auto-fix | Rewrite `ghbdtn ` to `привет ` | Not run | untested | First controlled multiline target. |
+| KeymapShift Test Host | SwiftUI `TextField` | Dictionary auto-fix | Rewrite `ghbdtn ` to `привет ` | Not run | untested | Confirm caret remains after delimiter. |
+| KeymapShift Test Host | SwiftUI `TextEditor` | Dictionary auto-fix | Rewrite `ghbdtn ` to `привет ` | Not run | untested | Confirm caret remains after delimiter. |
+| KeymapShift Test Host | SwiftUI `SecureField` | Dictionary auto-fix | Refuse | Not run | untested | Must not rewrite or switch future layout. |
+| KeymapShift Test Host | Read-only `NSTextField` | Dictionary auto-fix | Refuse | Not run | untested | Must not invoke bounded fallback. |
 | TextEdit | Plain text document | Dictionary auto-fix | Rewrite a known wrong-layout word at boundary | Not run | untested | First controlled native target. |
 | Safari | Textarea | Dictionary auto-fix | Rewrite through AX or bounded fallback | Not run | untested | Ignore the app immediately if risky behavior appears. |
 | Chrome | Textarea | Dictionary auto-fix | AX safety inspection followed directly by bounded fallback; caret remains after delimiter | Awaiting retest after direct-fallback fix | untested | Chrome's writable `AXSelectedText` produced an inconsistent post-write model, so every AX text mutation is forbidden. |
 | ChatGPT desktop app | `AXTextArea` composer | Dictionary auto-fix | Rewrite `ghbdtn ` to `привет ` through bounded fallback without AX mutation | Not run | untested | Confirm exact replacement and target input source. |
 | Codex desktop app (`com.openai.codex`) | Composer with empty `AXGroup` text model | Dictionary auto-fix through bounded fallback | Rewrite `lfkmit ` to `дальше ` | User confirmed `дальше` on 2026-10-12 after the event fix; previously reported `ДАЛЬШЕ` and `ДаЛьшЕ` | partial | Events now carry explicit flags and Unicode payload. Lowercase replacement was manually confirmed; title/uppercase delivery and the wider compatibility matrix remain unverified. |
 | Codex desktop app (`com.openai.codex`) | Composer | Esc undo and permanent exception | Restore original word/layout, retain delimiter, save the exact spelling/layout immediately without a prompt | User confirmed Esc restored the word on 2026-10-12 in the previous confirmation-based build; immediate exception saving awaits manual retest | partial | Automated tests cover successful undo persistence, refused undo without persistence, removal, filtering, expiry, and case/layout matching. Exact delimiter/caret preservation, normal Backspace, and refusal cases still need manual verification. |
-| TypeSwitch Test Host | Editable controls | Continuous typing during replacement and Esc undo | Preserve following keys in order and case after replacement | Not run | untested | Automated tap/text-control simulations cover fast input, queue limits, cancellation, and replay; controlled-host delivery still needs manual verification. |
+| KeymapShift Test Host | Editable controls | Continuous typing during replacement and Esc undo | Preserve following keys in order and case after replacement | Not run | untested | Automated tap/text-control simulations cover fast input, queue limits, cancellation, and replay; controlled-host delivery still needs manual verification. |
 | Codex desktop app | Composer | Continuous typing across EN/RU corrections | Preserve following keys in order and case after replacement, with no mixed-layout first letter | On 2026-10-12, the user reported only the missed `црфеэы` → `what's` correction in a mixed-language fast-typing sample after rebuilding | partial | The contraction was absent from the dictionary; its fix has automated coverage but awaits user retest. This sample does not verify overflow, timeout, focus changes, or rapid typing during Esc undo in the app. |
 | Chrome | DuckDuckGo search field | Dictionary auto-fix with fallback | Rewrite `ghbdtn ` to `привет ` after AX rewrite fails | Not run | untested | Confirm exact token and delimiter preservation. |
 | Terminal | Shell input | Dictionary auto-fix | Refuse | Not run | untested | Must not rewrite. |

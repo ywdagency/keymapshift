@@ -6,12 +6,12 @@ on:
       version:
         description: 'Unused release version (X.Y.Z)'
         required: true
-        default: '0.2.4'
+        default: '0.2.5'
         type: string
       build_number:
         description: 'Increasing positive build number'
         required: true
-        default: '7'
+        default: '8'
         type: string
       update_draft:
         description: 'Replace assets in an existing unpublished draft (increase the build number)'
@@ -37,7 +37,7 @@ jobs:
       RELEASE_VERSION: ${{ inputs.version }}
       RELEASE_BUILD: ${{ inputs.build_number }}
       UPDATE_DRAFT: ${{ inputs.update_draft }}
-      NOTARYTOOL_PROFILE: typeswitch-release
+      NOTARYTOOL_PROFILE: keymapshift-release
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -73,7 +73,7 @@ jobs:
           bash -n scripts/build-app.sh scripts/build-dev-app.sh scripts/build-release.sh scripts/lib/notarization.sh
       - name: Configure temporary signing keychain
         env:
-          NOTARYTOOL_KEYCHAIN: ${{ runner.temp }}/typeswitch-signing.keychain-db
+          NOTARYTOOL_KEYCHAIN: ${{ runner.temp }}/keymapshift-signing.keychain-db
           MACOS_CERTIFICATE_P12_BASE64: ${{ secrets.MACOS_CERTIFICATE_P12_BASE64 }}
           MACOS_CERTIFICATE_PASSWORD: ${{ secrets.MACOS_CERTIFICATE_PASSWORD }}
           MACOS_SIGNING_IDENTITY: ${{ secrets.MACOS_SIGNING_IDENTITY }}
@@ -101,24 +101,24 @@ jobs:
           import base64, os
           from pathlib import Path
           root = Path(os.environ['RUNNER_TEMP'])
-          certificate = root / 'typeswitch-signing.p12'
-          key = root / 'typeswitch-notary.p8'
+          certificate = root / 'keymapshift-signing.p12'
+          key = root / 'keymapshift-notary.p8'
           encoded = ''.join(os.environ['MACOS_CERTIFICATE_P12_BASE64'].split())
           certificate.write_bytes(base64.b64decode(encoded, validate=True))
           key.write_text(os.environ['NOTARY_API_KEY_P8'])
           certificate.chmod(0o600)
           key.chmod(0o600)
           PY
-          security import "$RUNNER_TEMP/typeswitch-signing.p12" -k "$NOTARYTOOL_KEYCHAIN" -P "$MACOS_CERTIFICATE_PASSWORD" -T /usr/bin/codesign -T /usr/bin/security
+          security import "$RUNNER_TEMP/keymapshift-signing.p12" -k "$NOTARYTOOL_KEYCHAIN" -P "$MACOS_CERTIFICATE_PASSWORD" -T /usr/bin/codesign -T /usr/bin/security
           security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k "$keychain_password" "$NOTARYTOOL_KEYCHAIN" > /dev/null
-          xcrun notarytool store-credentials "$NOTARYTOOL_PROFILE" --keychain "$NOTARYTOOL_KEYCHAIN" --key "$RUNNER_TEMP/typeswitch-notary.p8" --key-id "$NOTARY_API_KEY_ID" --issuer "$NOTARY_API_ISSUER_ID"
-          rm -f "$RUNNER_TEMP/typeswitch-signing.p12" "$RUNNER_TEMP/typeswitch-notary.p8"
+          xcrun notarytool store-credentials "$NOTARYTOOL_PROFILE" --keychain "$NOTARYTOOL_KEYCHAIN" --key "$RUNNER_TEMP/keymapshift-notary.p8" --key-id "$NOTARY_API_KEY_ID" --issuer "$NOTARY_API_ISSUER_ID"
+          rm -f "$RUNNER_TEMP/keymapshift-signing.p12" "$RUNNER_TEMP/keymapshift-notary.p8"
       - name: Build and notarize universal DMG
         env:
           CODE_SIGN_IDENTITY: ${{ secrets.MACOS_SIGNING_IDENTITY }}
         run: ./scripts/build-release.sh "$RELEASE_VERSION" "$RELEASE_BUILD"
       - name: Verify packaged release
-        run: python3 scripts/verify-dmg.py "dist/TypeSwitch-$RELEASE_VERSION-macOS-universal.dmg" --version "$RELEASE_VERSION" --build-number "$RELEASE_BUILD"
+        run: python3 scripts/verify-dmg.py "dist/KeymapShift-$RELEASE_VERSION-macOS-universal.dmg" --version "$RELEASE_VERSION" --build-number "$RELEASE_BUILD"
       - name: Create draft prerelease
         env:
           GH_TOKEN: ${{ github.token }}
@@ -129,23 +129,23 @@ jobs:
             test "$(gh release view "v$RELEASE_VERSION" --repo "$GITHUB_REPOSITORY" --json isDraft --jq .isDraft)" = true
             test -z "$(git ls-remote --tags origin "refs/tags/v$RELEASE_VERSION")"
             gh release upload "v$RELEASE_VERSION" --repo "$GITHUB_REPOSITORY" --clobber \
-              "dist/TypeSwitch-$RELEASE_VERSION-macOS-universal.dmg" \
-              "dist/TypeSwitch-$RELEASE_VERSION-macOS-universal.dmg.sha256"
+              "dist/KeymapShift-$RELEASE_VERSION-macOS-universal.dmg" \
+              "dist/KeymapShift-$RELEASE_VERSION-macOS-universal.dmg.sha256"
             gh release edit "v$RELEASE_VERSION" --repo "$GITHUB_REPOSITORY" \
-              --target "$GITHUB_SHA" --title "TypeSwitch $RELEASE_VERSION" \
+              --target "$GITHUB_SHA" --title "KeymapShift $RELEASE_VERSION" \
               --notes-file "docs/releases/$RELEASE_VERSION.md"
           else
             gh release create "v$RELEASE_VERSION" \
               --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
-              --draft --prerelease --title "TypeSwitch $RELEASE_VERSION" \
+              --draft --prerelease --title "KeymapShift $RELEASE_VERSION" \
               --notes-file "docs/releases/$RELEASE_VERSION.md" \
-              "dist/TypeSwitch-$RELEASE_VERSION-macOS-universal.dmg" \
-              "dist/TypeSwitch-$RELEASE_VERSION-macOS-universal.dmg.sha256"
+              "dist/KeymapShift-$RELEASE_VERSION-macOS-universal.dmg" \
+              "dist/KeymapShift-$RELEASE_VERSION-macOS-universal.dmg.sha256"
           fi
       - name: Remove signing credentials
         if: always()
         env:
-          NOTARYTOOL_KEYCHAIN: ${{ runner.temp }}/typeswitch-signing.keychain-db
+          NOTARYTOOL_KEYCHAIN: ${{ runner.temp }}/keymapshift-signing.keychain-db
         run: |
           security delete-keychain "$NOTARYTOOL_KEYCHAIN" || true
-          rm -f "$RUNNER_TEMP/typeswitch-signing.p12" "$RUNNER_TEMP/typeswitch-notary.p8"
+          rm -f "$RUNNER_TEMP/keymapshift-signing.p12" "$RUNNER_TEMP/keymapshift-notary.p8"

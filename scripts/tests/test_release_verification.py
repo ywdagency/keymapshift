@@ -17,7 +17,7 @@ class ReleaseChecksumTests(unittest.TestCase):
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory()
         self.addCleanup(self.temp.cleanup)
-        self.dmg = Path(self.temp.name) / "TypeSwitch image.dmg"
+        self.dmg = Path(self.temp.name) / "KeymapShift image.dmg"
         self.dmg.write_bytes(b"fixture image")
         self.checksum = Path(str(self.dmg) + ".sha256")
         self.digest = hashlib.sha256(self.dmg.read_bytes()).hexdigest()
@@ -49,13 +49,15 @@ class ReleaseImageContentsTests(unittest.TestCase):
         root = Path(self.temp.name)
         self.source = root / "source"
         self.image = root / "image"
-        self.resources = self.image / "TypeSwitch.app/Contents/Resources"
+        self.resources = self.image / "KeymapShift.app/Contents/Resources"
         self.info = self.resources.parent / "Info.plist"
-        self.bundle = self.resources / "TypeSwitch_TypeSwitchApp.bundle"
+        self.bundle = self.resources / "KeymapShift_KeymapShiftApp.bundle"
         self.bundle.mkdir(parents=True)
         self.metadata = {
             "CFBundleIdentifier": "com.dmvishnyak.typeswitch",
-            "CFBundleExecutable": "TypeSwitch",
+            "CFBundleExecutable": "KeymapShift",
+            "CFBundleName": "KeymapShift",
+            "CFBundleDisplayName": "KeymapShift",
             "CFBundleShortVersionString": "0.1.0",
             "CFBundleVersion": "1",
             "LSMinimumSystemVersion": "15.0",
@@ -83,10 +85,10 @@ class ReleaseImageContentsTests(unittest.TestCase):
         return verifier.verify_contents(self.image, self.source, "0.1.0", "1", preview)
 
     def test_accepts_complete_image(self):
-        self.assertEqual(self.verify(), self.image / "TypeSwitch.app")
+        self.assertEqual(self.verify(), self.image / "KeymapShift.app")
 
     def test_refuses_wrong_app_identity_version_or_build(self):
-        for key in ("CFBundleIdentifier", "CFBundleShortVersionString", "CFBundleVersion"):
+        for key in ("CFBundleIdentifier", "CFBundleName", "CFBundleDisplayName", "CFBundleShortVersionString", "CFBundleVersion"):
             with self.subTest(key=key), self.assertRaises(verifier.VerificationError):
                 self.info.write_bytes(plistlib.dumps({**self.metadata, key: "wrong"}))
                 self.verify()

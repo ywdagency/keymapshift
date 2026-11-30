@@ -1,6 +1,6 @@
 # Third-party notices
 
-The root MIT License covers TypeSwitch's original source code. It does not replace the terms of the bundled dictionary data. Full copied upstream notices are in [LICENSES](../LICENSES/); retrieval URLs, dates, and notice-file hashes are recorded in [sources.json](../LICENSES/sources.json).
+The root MIT License covers KeymapShift's original source code. It does not replace the terms of the bundled dictionary data. Full copied upstream notices are in [LICENSES](../LICENSES/); retrieval URLs, dates, and notice-file hashes are recorded in [sources.json](../LICENSES/sources.json).
 
 ## Dictionary sources
 

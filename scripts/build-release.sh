@@ -31,34 +31,34 @@ if [[ -n "${NOTARYTOOL_KEYCHAIN:-}" ]]; then
     NOTARY_ARGS+=(--keychain "$NOTARYTOOL_KEYCHAIN")
 fi
 "$ROOT_DIR/scripts/build-app.sh"
-APP_PATH="$ROOT_DIR/.build/TypeSwitch.app"
+APP_PATH="$ROOT_DIR/.build/KeymapShift.app"
 for architecture in arm64 x86_64; do
-    lipo "$APP_PATH/Contents/MacOS/TypeSwitch" -verify_arch "$architecture"
+    lipo "$APP_PATH/Contents/MacOS/KeymapShift" -verify_arch "$architecture"
 done
 DIST_DIR="$ROOT_DIR/dist"
 mkdir -p "$DIST_DIR"
 WORK_DIR="$(mktemp -d "$DIST_DIR/.package.XXXXXX")"
 trap 'rm -rf "$WORK_DIR"' EXIT
-DMG_NAME="TypeSwitch-$VERSION-macOS-universal$SUFFIX.dmg"
+DMG_NAME="KeymapShift-$VERSION-macOS-universal$SUFFIX.dmg"
 
 if [[ "$MODE" != --preview ]]; then
     # Reject another team's certificate before notarizing a new identity.
     python3 "$ROOT_DIR/scripts/install-app.py" "$APP_PATH" --verify-only
-    ditto -c -k --keepParent "$APP_PATH" "$WORK_DIR/TypeSwitch.zip"
-    xcrun notarytool submit "$WORK_DIR/TypeSwitch.zip" "${NOTARY_ARGS[@]}" --wait
+    ditto -c -k --keepParent "$APP_PATH" "$WORK_DIR/KeymapShift.zip"
+    xcrun notarytool submit "$WORK_DIR/KeymapShift.zip" "${NOTARY_ARGS[@]}" --wait
     stapler_with_retry staple "$APP_PATH"
     stapler_with_retry validate "$APP_PATH"
     spctl --assess --type execute --verbose=2 "$APP_PATH"
 fi
 
 mkdir "$WORK_DIR/image"
-ditto "$APP_PATH" "$WORK_DIR/image/TypeSwitch.app"
+ditto "$APP_PATH" "$WORK_DIR/image/KeymapShift.app"
 ln -s /Applications "$WORK_DIR/image/Applications"
 cp "$ROOT_DIR/docs/installation.md" "$WORK_DIR/image/Read Me.md"
 if [[ "$MODE" == --preview ]]; then
     printf 'LOCAL PACKAGING PREVIEW\nAd-hoc signed; not notarized. Not a public installation release.\n' > "$WORK_DIR/image/PREVIEW.txt"
 fi
-hdiutil create -volname "TypeSwitch $VERSION" -srcfolder "$WORK_DIR/image" -format UDZO -ov "$WORK_DIR/$DMG_NAME"
+hdiutil create -volname "KeymapShift $VERSION" -srcfolder "$WORK_DIR/image" -format UDZO -ov "$WORK_DIR/$DMG_NAME"
 if [[ "$MODE" != --preview ]]; then
     codesign --sign "$CODE_SIGN_IDENTITY" --timestamp "$WORK_DIR/$DMG_NAME"
     xcrun notarytool submit "$WORK_DIR/$DMG_NAME" "${NOTARY_ARGS[@]}" --wait

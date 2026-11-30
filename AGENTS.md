@@ -1,6 +1,6 @@
-# TypeSwitch contributor instructions
+# KeymapShift contributor instructions
 
-TypeSwitch is an experimental, local-only macOS keyboard-layout utility. Read README.md and docs/architecture.md before changing behavior; docs/privacy.md and docs/compatibility.md describe privacy boundaries and verification limits.
+KeymapShift is an experimental, local-only macOS keyboard-layout utility. Read README.md and docs/architecture.md before changing behavior; docs/privacy.md and docs/compatibility.md describe privacy boundaries and verification limits.
 
 Keep permission handling, event delivery, inference, context safety, rewrite, and UI separate. Preserve secure-input, password, terminal, ignored-app, stale-event, and ambiguous-token refusal paths. Accessibility is the primary rewrite mechanism; the existing bounded physical fallback must never become an unbounded or speculative rewrite path.
 
