@@ -1,25 +1,11 @@
 @preconcurrency import ApplicationServices
-import CoreGraphics
 import Foundation
-import IOKit.hidsystem
 
 protocol PermissionsClient {
-    func preflightInputMonitoring() -> Bool
-    func requestInputMonitoring() -> Bool
     func isAccessibilityTrusted(prompt: Bool) -> Bool
 }
 
 struct SystemPermissionsClient: PermissionsClient {
-    func preflightInputMonitoring() -> Bool {
-        CGPreflightListenEventAccess()
-    }
-
-    func requestInputMonitoring() -> Bool {
-        // Explicitly registers the Input Monitoring request even when AX trust
-        // already permits a CoreGraphics event tap.
-        IOHIDRequestAccess(kIOHIDRequestTypeListenEvent)
-    }
-
     func isAccessibilityTrusted(prompt: Bool) -> Bool {
         if prompt {
             return AXIsProcessTrustedWithOptions([
@@ -41,7 +27,6 @@ final class PermissionsController {
 
     func refreshState() -> PermissionState {
         PermissionState(
-            inputMonitoring: client.preflightInputMonitoring() ? .granted : .missing,
             accessibility: client.isAccessibilityTrusted(prompt: false) ? .granted : .missing
         )
     }
@@ -52,8 +37,6 @@ final class PermissionsController {
             return state
         }
         switch permission {
-        case .inputMonitoring:
-            state.inputMonitoring = client.requestInputMonitoring() ? .granted : .needsUserAction
         case .accessibility:
             state.accessibility = client.isAccessibilityTrusted(prompt: true) ? .granted : .needsUserAction
         }

@@ -4,19 +4,12 @@ import Foundation
 enum PermissionSettingsOpener {
     static func openSettings(for permission: RequiredPermission) {
         switch permission {
-        case .inputMonitoring: openInputMonitoringSettings()
         case .accessibility: openAccessibilitySettings()
         }
     }
 
     static func revealApplication() {
         NSWorkspace.shared.activateFileViewerSelecting([Bundle.main.bundleURL])
-    }
-
-    static func openInputMonitoringSettings() {
-        if open("x-apple.systempreferences:com.apple.preference.security?Privacy_ListenEvent") == false {
-            openPrivacyAndSecurity()
-        }
     }
 
     static func openAccessibilitySettings() {

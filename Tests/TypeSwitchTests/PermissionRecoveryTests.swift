@@ -3,11 +3,8 @@ import Testing
 @testable import TypeSwitchApp
 
 private final class RecoveryPermissionsClient: PermissionsClient {
-    var input = false
     var accessibility = false
     var prompts = 0
-    func preflightInputMonitoring() -> Bool { input }
-    func requestInputMonitoring() -> Bool { prompts += 1; return input }
     func isAccessibilityTrusted(prompt: Bool) -> Bool {
         if prompt { prompts += 1 }
         return accessibility
@@ -59,7 +56,7 @@ private final class RecoveryFixture {
         appLayoutRuleStore: AppLayoutRuleStore(defaults: defaults.defaults)
     )
 
-    func grantPermissions() { client.input = true; client.accessibility = true }
+    func grantPermissions() { client.accessibility = true }
 
     func emit(_ status: InputMonitorStatus, handler: Int = 0) async {
         monitor.handlers[handler](status)
@@ -70,14 +67,11 @@ private final class RecoveryFixture {
 }
 
 @Test @MainActor
-func recoveryStartsOnlyAfterBothPermissionsAndConfirmedTap() async {
+func recoveryStartsOnlyAfterAccessibilityAndConfirmedTap() async {
     let fixture = RecoveryFixture()
     await fixture.coordinator.activate()
     #expect(fixture.monitor.starts == 0)
     #expect(fixture.model.switcherNeedsAttention)
-    fixture.client.input = true
-    fixture.coordinator.refreshPermissions()
-    #expect(fixture.monitor.starts == 0)
     fixture.client.accessibility = true
     fixture.coordinator.refreshPermissions()
     #expect(fixture.monitor.starts == 1)
@@ -98,10 +92,7 @@ func revokedPermissionsStopMonitoringAndOldCallbacksCannotRestoreIt(permission: 
     fixture.grantPermissions()
     await fixture.coordinator.activate()
     await fixture.emit(.eventTapCreated)
-    switch permission {
-    case .accessibility: fixture.client.accessibility = false
-    case .inputMonitoring: fixture.client.input = false
-    }
+    fixture.client.accessibility = false
     fixture.coordinator.refreshPermissions()
     #expect(fixture.monitor.stops == 1)
     #expect(fixture.model.operatingMode == .permissionsRequired)

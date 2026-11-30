@@ -109,7 +109,7 @@ final class TypeSwitchAppDelegate: NSObject, NSApplicationDelegate {
         Task { @MainActor in
             await coordinator.activate()
             if !appModel.permissionState.isReadyForManualCorrection {
-                SettingsWindowPresenter.shared.show(appModel: appModel, coordinator: coordinator)
+                PermissionSetupWindowPresenter.shared.show(appModel: appModel, coordinator: coordinator)
             }
         }
     }

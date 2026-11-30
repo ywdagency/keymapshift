@@ -113,19 +113,15 @@ private struct GeneralSettingsView: View {
                             Label("Allowed", systemImage: "checkmark.circle.fill")
                                 .foregroundStyle(.green)
                         } else {
-                            Button("Enable…") { coordinator.requestPermission(permission) }
-                                .accessibilityLabel("Enable \(permission.title)")
+                            Button("Set Up…") {
+                                PermissionSetupWindowPresenter.shared.show(appModel: appModel, coordinator: coordinator)
+                            }
+                            .accessibilityLabel("Set up Accessibility permission")
                         }
                     }
                 }
-                if appModel.permissionState.isReadyForManualCorrection == false {
-                    Text("Enable this app on the page that opens. If it is missing, click + and add the copy shown in Finder. If it is already enabled but access is still missing after restarting, remove its old entry with − and add this copy again.")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                    HStack {
-                        Button("Show TypeSwitch in Finder") { PermissionSettingsOpener.revealApplication() }
-                        Button("Check Again") { coordinator.refreshPermissions() }
-                    }
+                Button("Permission Setup Guide…") {
+                    PermissionSetupWindowPresenter.shared.show(appModel: appModel, coordinator: coordinator)
                 }
                 Text("Text is processed only on this Mac.")
                     .font(.caption)

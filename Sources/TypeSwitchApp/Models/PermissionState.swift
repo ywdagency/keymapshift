@@ -1,22 +1,19 @@
 import Foundation
 
 enum RequiredPermission: String, CaseIterable, Identifiable {
-    case inputMonitoring
     case accessibility
 
     var id: Self { self }
 
     var title: String {
         switch self {
-        case .inputMonitoring: "Input Monitoring"
         case .accessibility: "Accessibility"
         }
     }
 
     var purpose: String {
         switch self {
-        case .inputMonitoring: "Detects the keyboard layout while you type."
-        case .accessibility: "Corrects text in supported input fields."
+        case .accessibility: "Allows keyboard events and safe text correction."
         }
     }
 }
@@ -45,27 +42,24 @@ struct PermissionState: Equatable {
         }
     }
 
-    var inputMonitoring: AccessStatus
     var accessibility: AccessStatus
 
-    static let unknown = PermissionState(inputMonitoring: .unknown, accessibility: .unknown)
+    static let unknown = PermissionState(accessibility: .unknown)
 
     var isReadyForManualCorrection: Bool {
-        inputMonitoring == .granted && accessibility == .granted
+        // Our active CGEventTap needs Accessibility, which includes event
+        // listening and posting. A separate Input Monitoring grant is redundant.
+        accessibility == .granted
     }
 
     func status(for permission: RequiredPermission) -> AccessStatus {
         switch permission {
-        case .inputMonitoring: inputMonitoring
         case .accessibility: accessibility
         }
     }
 
     var missingPermissionNames: [String] {
         var names: [String] = []
-        if inputMonitoring != .granted {
-            names.append("Input Monitoring")
-        }
         if accessibility != .granted {
             names.append("Accessibility")
         }
@@ -81,6 +75,6 @@ struct PermissionState: Equatable {
     }
 
     var summary: String {
-        "Input Monitoring: \(inputMonitoring.userFacingLabel), Accessibility: \(accessibility.userFacingLabel)"
+        "Accessibility: \(accessibility.userFacingLabel)"
     }
 }

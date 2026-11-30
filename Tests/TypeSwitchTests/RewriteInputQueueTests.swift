@@ -325,13 +325,18 @@ func capturedUndoEscapeReleaseAndRepeatNeverReachTheApplication() throws {
 @Test
 func fullQueueReplaysSixtyFourRapidLettersExactlyOnce() async throws {
     let harness = RewriteEventHarness()
-    #expect(harness.begin())
+    // CGEvent construction can wait on macOS services. Prepare the simulated
+    // input before the production deadline, just as tap events already exist
+    // when the queue receives them. The runtime timeout remains unchanged.
+    var events: [CGEvent] = []
     for _ in 0..<16 {
         for (code, oldText, flags) in [(37, "Д", CGEventFlags.maskShift), (14, "у", []), (17, "е", []), (1, "ы", [])] {
-            #expect(harness.receive(try key(code, text: oldText, flags: flags)) == false)
-            #expect(harness.receive(try key(code, down: false, text: oldText, flags: flags)) == false)
+            events.append(try key(code, text: oldText, flags: flags))
+            events.append(try key(code, down: false, text: oldText, flags: flags))
         }
     }
+    #expect(harness.begin())
+    for event in events { #expect(harness.receive(event) == false) }
     #expect(harness.queue.synchronized { harness.queue.session?.events.count } == 128)
     #expect(harness.text.isEmpty)
     try harness.finish()

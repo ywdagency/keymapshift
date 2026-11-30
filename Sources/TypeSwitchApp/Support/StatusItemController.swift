@@ -81,11 +81,8 @@ final class StatusItemController: NSObject {
         menu.autoenablesItems = false
 
         if appModel.permissionState.isReadyForManualCorrection == false {
-            if appModel.permissionState.inputMonitoring != .granted {
-                addMenuItem(title: "Enable Input Monitoring…", action: #selector(requestInputMonitoring))
-            }
             if appModel.permissionState.accessibility != .granted {
-                addMenuItem(title: "Enable Accessibility…", action: #selector(requestAccessibility))
+                addMenuItem(title: "Set Up TypeSwitch…", action: #selector(requestAccessibility))
             }
             menu.addItem(.separator())
         }
@@ -134,12 +131,8 @@ final class StatusItemController: NSObject {
         }
     }
 
-    @objc private func requestInputMonitoring() {
-        coordinator.requestPermission(.inputMonitoring)
-    }
-
     @objc private func requestAccessibility() {
-        coordinator.requestPermission(.accessibility)
+        PermissionSetupWindowPresenter.shared.show(appModel: appModel, coordinator: coordinator)
     }
 
     @objc private func toggleAutoFix() {
