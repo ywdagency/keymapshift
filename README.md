@@ -7,7 +7,7 @@ A native macOS menu bar utility that corrects words typed with the wrong keyboar
 > [!WARNING]
 > Automated tests cover the core logic and simulated text controls; the manual cross-app compatibility matrix is incomplete. Do not rely on it for important text. Version 0.2.1 is available as a signed, notarized release.
 
-Source candidate **0.2.3 (build 6)** adds a visual setup guide requiring only Accessibility, alongside stable signing and permission recovery. It has not been published; the current download remains 0.2.1. See [candidate release notes](docs/releases/0.2.3.md).
+Source candidate **0.2.4 (build 7)** adds a visual setup guide requiring only Accessibility, alongside stable signing and permission recovery. It has not been published; the current download remains 0.2.1. See [candidate release notes](docs/releases/0.2.4.md).
 
 ## Installation
 
@@ -69,7 +69,7 @@ open ~/Applications/TypeSwitch\ Dev.app
 
 The script installs a separate **TypeSwitch Dev** app to `~/Applications/TypeSwitch Dev.app`, with bundle ID `com.dmvishnyak.typeswitch.dev`. It requires a stable signing certificate and refuses ad-hoc installation, because ad-hoc privacy grants can be invalidated whenever code changes. Development builds have separate preferences and permissions and cannot overwrite the daily release. Only one channel may run at a time. The script does not notarize or upload the app.
 
-For the source candidate, grant Accessibility only if you intend to test the utility. A visual Permission Setup window opens at first launch without access and can be reopened from Settings → General. Its main button requests access and opens the matching macOS pane; a clearly labeled illustration shows the switch. If TypeSwitch is absent, drag the app chip into the list or reveal that app in Finder from the chip's context menu. Accessibility covers the app's event listening and posting, so a separate Input Monitoring grant is unnecessary. Nonprompting permission checks run at startup, every three seconds, on application activation, and after wake. The menu reports missing access or failed monitoring instead of a working switcher. `Control+Option+Space` is the default pause/resume shortcut. See [testing](docs/testing.md) for the controlled test host and refusal checks.
+For the source candidate, grant Accessibility only if you intend to test the utility. A visual Permission Setup window opens at first launch without access and can be reopened from Settings → General. Choose **Open System Settings** and turn on TypeSwitch. **Can’t find TypeSwitch?** opens help for adding the app manually. Accessibility covers the app's event listening and posting, so a separate Input Monitoring grant is unnecessary. Nonprompting permission checks run at startup, every three seconds, on application activation, and after wake. The menu reports missing access or failed monitoring instead of a working switcher. `Control+Option+Space` is the default pause/resume shortcut. See [testing](docs/testing.md) for the controlled test host and refusal checks.
 
 ## Privacy and limitations
 

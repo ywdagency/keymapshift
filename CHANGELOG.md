@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-Preparing 0.2.3 build 6. The 0.2.2 build 5 candidate was signed, notarized, verified, and installed locally; the public download remains 0.2.1.
+Preparing 0.2.4 build 7 with a compact permission window and one primary action. The 0.2.2 build 5 candidate was signed, notarized, verified, and installed locally; the public download remains 0.2.1.
 
 - Add a native visual permission guide, live setup status, and a draggable application fallback. Require Accessibility alone, which covers both event listening and posting; keep event-tap confirmation mandatory.
 - Isolate TypeSwitch Dev's signing identity, preferences, and diagnostics from the daily release while preventing both rewriters from running together.
