@@ -2,14 +2,15 @@
 
 ## Unreleased
 
-Preparing 0.2.2 build 5; no signed candidate or public release has been produced yet.
+Preparing 0.2.3 build 6. The 0.2.2 build 5 candidate was signed, notarized, verified, and installed locally; the public download remains 0.2.1.
 
+- Add a native visual permission guide, live setup status, and a draggable application fallback. Require Accessibility alone, which covers both event listening and posting; keep event-tap confirmation mandatory.
 - Isolate TypeSwitch Dev's signing identity, preferences, and diagnostics from the daily release while preventing both rewriters from running together.
 - Refuse incompatible, ad-hoc, wrong-team, or running-app replacements through the guarded installer. Validate release signing identity before notarization.
 - Check permissions without prompting in the background and after wake. Report monitoring as active only after event-tap confirmation, retry failures with a delay, and reject stale callbacks.
 - Explain the one-time repair for grants tied to the former development signature. Normal updates must retain the release's signing requirement.
 
-Verification: 216 Swift tests and 27 Python tests pass locally, along with a real signing-requirement fixture update, separate development installation and universal preview DMG validation. Actual TCC retention and the real-app compatibility matrix remain manual checks.
+Verification: 217 Swift tests pass in the serial local run and 27 Python tooling tests pass. The prior candidate passed Developer ID signing, notarization, Gatekeeper, universal package and guarded installation checks. Missing-access, ready and monitoring-failure setup states were rendered in light/dark previews. Actual TCC retention and the real-app compatibility matrix remain manual checks.
 
 ## 0.2.1 — 2026-10-22
 

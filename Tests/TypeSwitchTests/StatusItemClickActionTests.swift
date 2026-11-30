@@ -13,10 +13,10 @@ func statusItemDistinguishesLeftAndRightClicks() {
 func menuStatusDistinguishesUserPreferenceFromWorkingMonitoring() {
     let model = AppModel()
     model.autoFixEnabled = true
-    model.permissionState = PermissionState(inputMonitoring: .missing, accessibility: .granted)
+    model.permissionState = PermissionState(accessibility: .missing)
     #expect(model.switcherStatusTitle == "Switcher: Permissions Required")
-    #expect(model.switcherToolTip.contains("Input Monitoring"))
-    model.permissionState.inputMonitoring = .granted
+    #expect(model.switcherToolTip.contains("Accessibility"))
+    model.permissionState.accessibility = .granted
     model.monitoringState = .failed
     #expect(model.switcherStatusTitle == "Switcher: Monitoring Unavailable")
     model.monitoringState = .active

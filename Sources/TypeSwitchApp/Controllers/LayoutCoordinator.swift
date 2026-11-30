@@ -130,7 +130,7 @@ final class LayoutCoordinator {
         refreshPermissions()
         appWindowMonitor.observeFrontmostApplication(applyRule: false)
         diagnosticsLogger.logTrace(
-            "permissions inputMonitoring=\(appModel.permissionState.inputMonitoring.rawValue) accessibility=\(appModel.permissionState.accessibility.rawValue)"
+            "permissions accessibility=\(appModel.permissionState.accessibility.rawValue)"
         )
     }
 
@@ -147,7 +147,7 @@ final class LayoutCoordinator {
         let wasReady = appModel.permissionState.isReadyForManualCorrection
         let accessibilityChanged = state.accessibility != appModel.permissionState.accessibility
         if state != appModel.permissionState {
-            diagnosticsLogger.logTrace("permissions inputMonitoring=\(state.inputMonitoring.rawValue) accessibility=\(state.accessibility.rawValue)")
+            diagnosticsLogger.logTrace("permissions accessibility=\(state.accessibility.rawValue)")
         }
         appModel.permissionState = state
         if hasActivated && accessibilityChanged && rebaselineWindow {

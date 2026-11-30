@@ -276,7 +276,5 @@ func coordinatorLoadsAppLayoutRulesAtStartupWithoutOpeningSettings() async {
 }
 
 private struct NoRuleTestPermissions: PermissionsClient {
-    func preflightInputMonitoring() -> Bool { false }
-    func requestInputMonitoring() -> Bool { false }
     func isAccessibilityTrusted(prompt: Bool) -> Bool { false }
 }

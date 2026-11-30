@@ -34,6 +34,8 @@ final class SettingsWindowPresenter: NSObject, NSWindowDelegate {
     }
 
     func windowWillClose(_ notification: Notification) {
-        NSApp.setActivationPolicy(.accessory)
+        if !NSApp.windows.contains(where: { $0 !== window && $0.isVisible && $0.canBecomeKey }) {
+            NSApp.setActivationPolicy(.accessory)
+        }
     }
 }
