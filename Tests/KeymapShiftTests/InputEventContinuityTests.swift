@@ -20,11 +20,18 @@ func inputSequenceGapDiscardsTheWholeInterruptedWord() {
 @Test
 func failedContextInspectionCannotTurnTheNextSuffixIntoAWord() {
     var continuity = InputEventContinuity(lastSequence: 0)
-    continuity.discardUntilBoundary()
+    continuity.discardAfterFailedInspection(of: .text("x"))
     #expect(continuity.consume(.init(sequence: 1, event: .text("a"))) == .reset)
     #expect(continuity.consume(.init(sequence: 2, event: .undoCorrection)) == .reset)
     #expect(continuity.consume(.init(sequence: 3, event: .delimiter(" "))) == .reset)
     #expect(continuity.consume(.init(sequence: 4, event: .text("b"))) == .text("b"))
+}
+
+@Test
+func failedDelimiterInspectionDoesNotDiscardTheFollowingWord() {
+    var continuity = InputEventContinuity(lastSequence: 0)
+    continuity.discardAfterFailedInspection(of: .delimiter(" "))
+    #expect(continuity.consume(.init(sequence: 1, event: .text("g"))) == .text("g"))
 }
 
 @Test

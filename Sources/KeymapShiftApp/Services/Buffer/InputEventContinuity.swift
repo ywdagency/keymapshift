@@ -9,8 +9,13 @@ struct InputEventContinuity {
         self.lastSequence = lastSequence
     }
 
-    mutating func discardUntilBoundary() {
-        discardingPartialToken = true
+    mutating func discardAfterFailedInspection(of event: NormalizedInputEvent) {
+        // A failed delimiter discards the completed word. The next word starts fresh.
+        if case .delimiter = event {
+            discardingPartialToken = false
+        } else {
+            discardingPartialToken = true
+        }
     }
 
     mutating func consume(_ monitoredEvent: MonitoredInputEvent, latestSequence: UInt64? = nil) -> NormalizedInputEvent {

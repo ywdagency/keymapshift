@@ -137,7 +137,7 @@ struct AXRewriteEngine {
         }
     }
 
-    private static func observedRange(for text: String, in value: String, endingAt caret: Int) throws -> Range<String.Index> {
+    static func observedRange(for text: String, in value: String, endingAt caret: Int) throws -> Range<String.Index> {
         let length = text.utf16.count
         guard length > 0, caret >= length, caret <= value.utf16.count,
               let range = Range(NSRange(location: caret - length, length: length), in: value),

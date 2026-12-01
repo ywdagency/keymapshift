@@ -26,7 +26,8 @@ Statuses:
 | Chrome web input | partial | Manual first; auto-fix only if AX behavior is stable. |
 | Notes | untested | Classify before trusting auto-fix. |
 | Mail compose | untested | Classify before trusting auto-fix. |
-| Slack/Electron | untested | AX-first; bounded fallback is eligible after a recoverable AX text-model failure. |
+| Slack desktop composer (plain `AXTextArea`) | partial | On 2026-11-30, the installed KeymapShift Dev corrected `ghbdtn ` to `привет ` in a real unsent Slack draft, both in an empty composer and between two words. The caret followed the space, neighboring text stayed intact, and the input source switched to Russian. |
+| Messages composer (`messageBodyField`) | partial | KeymapShift selects the verified word and delimiter and replaces them with one Unicode input. In a live unsent draft on 2026-11-30, typing `ghbdtn ` produced `привет ` (allowing initial capitalization) and switched the input source while preserving neighboring text. Interrupted or unavailable focus inspections can still skip a word. Esc undo has automated coverage. |
 | ChatGPT desktop composer (`com.openai.codex` / `com.openai.chat`) | partial | `AXTextArea` is inspection-only; use the bounded fallback without an AX text mutation, then confirm replacement and input-source switch. Other control roles remain AX-first. |
 | Chrome/WebView empty AX input | partial | AX-first; bounded fallback is expected after a recoverable text-model failure. |
 | Telegram | untested | Ignore the app if compatibility testing finds risky behavior. |

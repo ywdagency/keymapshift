@@ -577,7 +577,7 @@ final class LayoutCoordinator {
             }
         } else {
             appModel.currentContextDescription = "No focused editable text input."
-            inputContinuity.discardUntilBoundary()
+            inputContinuity.discardAfterFailedInspection(of: event)
             invalidateCorrectionUndo()
             appModel.pendingLearningCandidate = nil
             _ = bufferManager.consume(.reset)
@@ -780,36 +780,19 @@ final class LayoutCoordinator {
                 original: originalDelimiter,
                 replacement: layoutMapper.mapTrailingPunctuation(originalDelimiter, from: currentLayout, to: targetLayout)
             )
-            if AXRewriteRoutingPolicy.requiresBoundedFallback(
-                bundleID: request.context.frontmostBundleID,
-                controlKind: request.context.controlKind,
-                accessibilityRole: element.role
-            ) {
-                diagnosticsLogger.logTrace(
-                    "rewriteRouting path=boundedFallback bundle=\(request.context.frontmostBundleID) role=\(element.role ?? "unknown")"
-                )
-                if performSyntheticFallbackIfAllowed(
-                    error: AXElementError.unsupported,
-                    request: request,
-                    delimiter: delimiter,
-                    replacement: replacement,
-                    targetLayout: targetLayout,
-                    sourceLayout: currentLayout,
-                    correctionInputSequence: correctionInputSequence,
-                    evaluatedDecision: evaluatedDecision,
-                    reason: reason,
-                    focusIdentity: focusIdentity
-                ) {
-                    return
-                }
-
-                let failedDecision: CorrectionDecision = .blocked(.rewriteFailed)
-                record(decision: failedDecision, request: request)
-                appModel.statusMessage = BlockedReason.rewriteFailed.userFacingDescription
-                return
-            }
-
             do {
+                if try AXRewriteRoutingPolicy.useBoundedFallback(
+                    bundleID: request.context.frontmostBundleID,
+                    controlKind: request.context.controlKind,
+                    element: element,
+                    observedToken: request.observedToken,
+                    delimiter: delimiter
+                ) {
+                    diagnosticsLogger.logTrace(
+                        "rewriteRouting path=boundedFallback bundle=\(request.context.frontmostBundleID) role=\(element.role ?? "unknown")"
+                    )
+                    throw AXElementError.unsupported
+                }
                 diagnosticsLogger.logTrace(
                     "rewriteState \(AXRewriteEngine.redactedLastWordRewriteState(in: element, observedToken: request.observedToken))"
                 )
@@ -818,15 +801,12 @@ final class LayoutCoordinator {
                 case .selectedText:
                     try rewriteEngine.replaceSelectedText(in: element, replacement: replacement)
                 case .lastWord, .none:
-                    try rewriteEngine.replaceLastWordAtCaret(
+                    try replaceLastWord(
                         in: element,
                         replacement: replacement,
                         observedToken: request.observedToken,
                         delimiter: delimiter,
-                        strategy: axRewriteStrategy(
-                            for: request.context.controlKind,
-                            element: element
-                        )
+                        context: request.context
                     )
                 }
                 _ = bufferManager.consume(.reset)
@@ -1043,20 +1023,18 @@ final class LayoutCoordinator {
         defer { inputMonitor.finishRewrite() }
 
         do {
-            if AXRewriteRoutingPolicy.requiresBoundedFallback(
+            if try AXRewriteRoutingPolicy.useBoundedFallback(
                 bundleID: candidate.bundleID, controlKind: snapshot.context.controlKind,
-                accessibilityRole: snapshot.element.role
+                element: snapshot.element, observedToken: candidate.replacementToken,
+                delimiter: candidate.delimiter.reversed
             ) { throw AXElementError.unsupported }
             guard inputMonitor.canContinueRewrite() else { return }
-            try rewriteEngine.replaceLastWordAtCaret(
+            try replaceLastWord(
                 in: snapshot.element,
                 replacement: candidate.originalToken,
                 observedToken: candidate.replacementToken,
                 delimiter: candidate.delimiter.reversed,
-                strategy: axRewriteStrategy(
-                    for: snapshot.context.controlKind,
-                    element: snapshot.element
-                )
+                context: snapshot.context
             )
             guard inputMonitor.canContinueRewrite() else { return }
             let restoredLayout = switchToLayout(
@@ -1106,7 +1084,7 @@ final class LayoutCoordinator {
     }
 
     private func syntheticFallbackAllowed(for bundleID: String) -> Bool {
-        return appPolicyStore.mode(for: bundleID).allowsSyntheticFallback
+        return bundleID != MessagesComposerRewrite.bundleID && appPolicyStore.mode(for: bundleID).allowsSyntheticFallback
     }
 
     @discardableResult
@@ -1124,6 +1102,21 @@ final class LayoutCoordinator {
             inputMonitor.refreshKeyboardLayout()
         }
         return didSwitch
+    }
+
+    private func replaceLastWord(
+        in element: AXElementProtocol, replacement: String, observedToken: String?,
+        delimiter: RewriteDelimiter, context: AppContext
+    ) throws {
+        if context.frontmostBundleID == MessagesComposerRewrite.bundleID,
+           context.controlKind == .nativeTextInput, element.identifier == "messageBodyField" {
+            try MessagesComposerRewrite.replace(in: element, token: observedToken, replacement: replacement,
+                delimiter: delimiter, canContinue: { inputMonitor.canContinueRewrite() })
+            return
+        }
+        try rewriteEngine.replaceLastWordAtCaret(in: element, replacement: replacement,
+            observedToken: observedToken, delimiter: delimiter,
+            strategy: axRewriteStrategy(for: context.controlKind, element: element))
     }
 
     private func axRewriteStrategy(

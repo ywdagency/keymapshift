@@ -31,6 +31,7 @@ enum AXElementError: Error, Equatable {
 }
 
 protocol AXElementProtocol: AnyObject {
+    var identifier: String? { get }
     var role: String? { get }
     var subrole: String? { get }
     var isValueSettable: Bool { get }
@@ -46,6 +47,7 @@ protocol AXElementProtocol: AnyObject {
 }
 
 extension AXElementProtocol {
+    var identifier: String? { nil }
     var isSelectedTextSettable: Bool { false }
     var isSelectedTextRangeSettable: Bool { false }
 

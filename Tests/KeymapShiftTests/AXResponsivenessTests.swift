@@ -131,7 +131,9 @@ func emptyFocusedFieldIsInspectedWithoutWalkingItsChildren() throws {
     #expect(snapshot.context.supportsSelectionRange)
     #expect(!reader.requestedAttributes.contains(kAXChildrenAttribute))
     #expect(!reader.requestedAttributes.contains(kAXFocusedUIElementAttribute))
-    #expect(reader.requestedAttributes.count < 24)
+    #expect(reader.requestedAttributes.filter { $0 == kAXRoleAttribute }.count == 1)
+    #expect(reader.requestedAttributes.filter { $0 == kAXSelectedTextRangeAttribute }.count == 2) // Read and settable check.
+    #expect(reader.requestedAttributes.count <= 8)
     #expect(reader.timeouts.allSatisfy { $0 > 0 && $0 <= AXQueryBudget.messagingTimeout })
 }
 

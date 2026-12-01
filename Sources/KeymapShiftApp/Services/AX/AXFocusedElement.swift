@@ -69,27 +69,40 @@ final class AXFocusedElementResolver: FocusedElementResolving {
     ) -> AXFocusedElementSnapshot? {
         // Inspect only the actual focus. Searching its descendants can select an unrelated
         // field and turns a single keystroke into hundreds of synchronous AX messages.
-        guard focusedElement.role != nil else { return nil }
+        guard let role = focusedElement.role else { return nil }
+        let subrole = focusedElement.subrole
+        let passwordLike = [role, subrole].compactMap { $0?.lowercased() }
+            .contains { $0.contains("secure") || $0.contains("password") }
+        let valueSettable = focusedElement.isValueSettable
+        let selectedTextSettable = focusedElement.isSelectedTextSettable
+        let hasSelection = (try? focusedElement.selectedTextRange()) != nil
         let context = AppContext(
             frontmostBundleID: bundleID,
             frontmostAppName: appName,
-            controlKind: classifyControlKind(bundleID: bundleID, element: focusedElement),
+            controlKind: classifyControlKind(bundleID: bundleID, role: role, passwordLike: passwordLike),
             isSecureInput: isSecureInput,
-            isPasswordLike: isPasswordLike(focusedElement),
+            isPasswordLike: passwordLike,
             isTerminalLike: isTerminalBundleID(bundleID),
-            supportsWritableAXText: focusedElement.isValueSettable || focusedElement.isSelectedTextSettable,
-            supportsSelectionRange: (try? focusedElement.selectedTextRange()) != nil
+            supportsWritableAXText: valueSettable || selectedTextSettable,
+            supportsSelectionRange: hasSelection
         )
         let diagnostic = focusedElement.diagnostic(
             appName: appName,
             bundleID: bundleID,
-            includeTree: includeTreeDiagnostic
+            includeTree: includeTreeDiagnostic,
+            focusedSummary: "focused[depth=0] role=\(role) subrole=\(subrole ?? "nil") settable=\(valueSettable) selectedTextSettable=\(selectedTextSettable) selectedTextRangeSettable=\(focusedElement.isSelectedTextRangeSettable) valueLength=\(focusedElement.stringValueLength) selection=\(hasSelection)"
         )
         guard focusedElement.inspectionIsValid else { return nil }
         return AXFocusedElementSnapshot(context: context, element: focusedElement, diagnostic: diagnostic)
     }
 
     private func focusedElementObject(for frontmostApp: NSRunningApplication, budget: AXQueryBudget) -> AXUIElement? {
+        // Messages' system-wide focus can still point at the previous field while a
+        // word is being committed. Use the same application focus as the rewrite guard.
+        if frontmostApp.bundleIdentifier == MessagesComposerRewrite.bundleID {
+            let app = AXUIElementCreateApplication(frontmostApp.processIdentifier)
+            return axElementAttribute(app, kAXFocusedUIElementAttribute, budget: budget)
+        }
         let systemWide = AXUIElementCreateSystemWide()
         if let focusedObject = axElementAttribute(systemWide, kAXFocusedUIElementAttribute, budget: budget) {
             return focusedObject
@@ -114,16 +127,15 @@ final class AXFocusedElementResolver: FocusedElementResolving {
         return (object as! AXUIElement)
     }
 
-    private func classifyControlKind(bundleID: String, element: SystemAXElement) -> AppContext.ControlKind {
+    private func classifyControlKind(bundleID: String, role: String, passwordLike: Bool) -> AppContext.ControlKind {
         if isTerminalBundleID(bundleID) {
             return .terminal
         }
 
-        if isPasswordLike(element) {
+        if passwordLike {
             return .secureTextField
         }
 
-        let role = element.role ?? ""
         if bundleID == "com.apple.Safari" || bundleID == "com.google.Chrome" {
             if role == kAXTextFieldRole as String {
                 return .browserTextInput
@@ -139,12 +151,6 @@ final class AXFocusedElementResolver: FocusedElementResolving {
         }
 
         return .unknown
-    }
-
-    private func isPasswordLike(_ element: SystemAXElement) -> Bool {
-        let values = [element.role, element.subrole]
-            .compactMap { $0?.lowercased() }
-        return values.contains(where: { $0.contains("secure") || $0.contains("password") })
     }
 
     private func isTerminalBundleID(_ bundleID: String) -> Bool {
@@ -181,6 +187,8 @@ final class SystemAXElement: AXElementProtocol {
         }
         return result == .success ? value : nil
     }
+
+    var identifier: String? { stringAttribute(named: kAXIdentifierAttribute) }
 
     var role: String? {
         stringAttribute(named: kAXRoleAttribute)
@@ -322,9 +330,9 @@ final class SystemAXElement: AXElementProtocol {
     fileprivate func diagnostic(
         appName: String,
         bundleID: String,
-        includeTree: Bool
+        includeTree: Bool,
+        focusedSummary: String
     ) -> AXFocusedElementDiagnostic {
-        let focusedSummary = redactedAXSummary(prefix: "focused", depth: 0)
         let treeSummary = includeTree
             ? " | tree=\(redactedTreeSummary(maxDepth: 3, maxVisited: 24))"
             : ""
@@ -364,7 +372,7 @@ final class SystemAXElement: AXElementProtocol {
         return summaries.joined(separator: " > ")
     }
 
-    private var stringValueLength: Int {
+    fileprivate var stringValueLength: Int {
         guard let value = try? stringValue() else {
             return -1
         }

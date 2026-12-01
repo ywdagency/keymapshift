@@ -3,6 +3,7 @@ import Testing
 @testable import KeymapShiftApp
 
 private final class FakeAXElement: AXElementProtocol {
+    var identifier: String?
     var role: String?
     var subrole: String?
     var isValueSettable: Bool
@@ -25,7 +26,11 @@ private final class FakeAXElement: AXElementProtocol {
     }
 
     func stringValue() throws -> String? { value }
-    func selectedText() throws -> String? { selected }
+    func selectedText() throws -> String? {
+        if let selected { return selected }
+        guard let value, let range, let substring = AXRewriteEngine.range(from: range, in: value) else { return nil }
+        return String(value[substring])
+    }
     func selectedTextRange() throws -> CFRange? { range }
     func setStringValue(_ value: String) throws {
         stringValueWriteCount += 1
@@ -239,5 +244,97 @@ func refusesToMapPunctuationWhenWordOrMarkDiffersAtCaret() {
                                                          delimiter: delimiter)
         }
         #expect(element.stringValueWriteCount == 0)
+    }
+}
+
+@Test
+func slackFallbackRequiresExactWordAndDelimiterAtCaret() throws {
+    let bundle = "com.tinyspeck.slackmacgap"
+    let role = "AXTextArea"
+    let prefix = "🙂 before "
+    let element = FakeAXElement(value: nil, role: role)
+    func route(_ token: String, _ mark: String) throws -> Bool {
+        try AXRewriteRoutingPolicy.useBoundedFallback(
+            bundleID: bundle, controlKind: .nativeTextInput, element: element,
+            observedToken: token, delimiter: RewriteDelimiter(original: mark, replacement: mark)
+        )
+    }
+    for token in ["ghbdtn", "привет"] {
+        let left = prefix + token + " "
+        element.value = left + "after"
+        element.range = CFRange(location: left.utf16.count, length: 0)
+        #expect(try route(token, " "))
+        #expect(throws: AXElementError.staleValue) { try route(token, "!") }
+        #expect(throws: AXElementError.staleValue) { try route(String(token.dropFirst()), " ") }
+        element.range = CFRange(location: prefix.utf16.count, length: 0)
+        #expect(throws: AXElementError.staleValue) { try route(token, " ") }
+        element.range = CFRange(location: left.utf16.count, length: 1)
+        #expect(throws: AXElementError.staleValue) { try route(token, " ") }
+    }
+    for mark in ["\n", "\t"] {
+        element.value = "ghbdtn" + mark
+        element.range = CFRange(location: 7, length: 0)
+        #expect(throws: AXElementError.staleValue) { try route("ghbdtn", mark) }
+    }
+    element.value = nil
+    #expect(throws: AXElementError.staleValue) { try route("ghbdtn", " ") }
+    element.role = "AXComboBox"
+    #expect(try !route("ghbdtn", " "))
+    #expect(element.stringValueWriteCount == 0)
+    #expect(element.selectedTextWriteCount == 0)
+}
+
+@Test
+func messagesReplacesOnlyTheVerifiedSelectionWithOneInput() throws {
+    let element = FakeAXElement(value: "Ghbdtn next", range: CFRange(location: 7, length: 0), role: "AXTextField")
+    element.identifier = "messageBodyField"
+    element.isSelectedTextSettable = true
+    var posts = 0
+    func rewrite(_ token: String, _ replacement: String) throws {
+        try MessagesComposerRewrite.replace(in: element, token: token, replacement: replacement,
+            delimiter: RewriteDelimiter(original: " ", replacement: " "), canContinue: { true }, postText: { text in
+                posts += 1
+                try? element.setSelectedText(text)
+                return true
+            })
+    }
+    try rewrite("ghbdtn", "привет")
+    #expect(element.value == "привет next")
+    try rewrite("привет", "ghbdtn")
+    #expect(element.value == "ghbdtn next")
+    for stale in ["GHbdtn next", "Ghbdnx next", "Ghbdtn!next"] {
+        element.value = stale
+        #expect(throws: AXElementError.staleValue) { try rewrite("ghbdtn", "привет") }
+    }
+    element.value = "x Ghbdtn next"
+    element.range = CFRange(location: 9, length: 0)
+    #expect(throws: AXElementError.staleValue) { try rewrite("ghbdtn", "привет") }
+    #expect(posts == 2)
+    #expect(element.stringValueWriteCount == 0)
+}
+
+@Test
+func messagesRestoresTheCaretWhenReplacementCannotBePosted() {
+    let element = FakeAXElement(value: "ghbdtn ", range: CFRange(location: 7, length: 0), role: "AXTextField")
+    element.identifier = "messageBodyField"
+    #expect(throws: AXElementError.verificationFailed) {
+        try MessagesComposerRewrite.replace(in: element, token: "ghbdtn", replacement: "привет",
+            delimiter: RewriteDelimiter(original: " ", replacement: " "), canContinue: { true }, postText: { _ in false })
+    }
+    #expect(element.value == "ghbdtn ")
+    #expect(element.range?.location == 7)
+    #expect(element.range?.length == 0)
+}
+
+@Test
+func messagesNeverPostsToAnotherFieldOrAcrossAControlDelimiter() {
+    let element = FakeAXElement(value: "ghbdtn ", range: CFRange(location: 7, length: 0), role: "AXTextField")
+    for (identifier, mark) in [("To:", " "), ("messageBodyField", "\n"), ("messageBodyField", "\t")] {
+        element.identifier = identifier
+        #expect(throws: AXElementError.staleValue) {
+            try MessagesComposerRewrite.replace(in: element, token: "ghbdtn", replacement: "привет",
+                delimiter: RewriteDelimiter(original: mark, replacement: mark), canContinue: { true },
+                postText: { _ in Issue.record("Posted to an ineligible Messages field"); return false })
+        }
     }
 }
