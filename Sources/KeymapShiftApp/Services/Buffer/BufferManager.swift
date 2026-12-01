@@ -27,6 +27,15 @@ struct BufferManager {
         }
     }
 
+    // Keep ambiguous punctuation buffered in case another keystroke supersedes the pending correction.
+    func punctuationBoundary(after event: NormalizedInputEvent) -> (token: String, mark: String)? {
+        guard case let .text(mark) = event, mark == "," || mark == ".",
+              currentToken.count > 1,
+              ObservedTokenLayoutPolicy.containsCyrillicLetter(currentToken)
+        else { return nil }
+        return (String(currentToken.dropLast()), mark)
+    }
+
     static func isWordBoundary(_ character: Character) -> Bool {
         character.unicodeScalars.allSatisfy { wordBoundaryCharacters.contains($0) }
     }

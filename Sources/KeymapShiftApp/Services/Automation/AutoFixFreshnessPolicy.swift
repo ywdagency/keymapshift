@@ -14,10 +14,14 @@ struct ObservedTokenLayoutPolicy {
         charactersIn: "абвгдеёжзийклмнопрстуфхцчшщъыьэюяіїєґАБВГДЕЁЖЗИЙКЛМНОПРСТУФХЦЧШЩЪЫЬЭЮЯІЇЄҐ"
     )
 
+    static func containsCyrillicLetter(_ token: String) -> Bool {
+        token.rangeOfCharacter(from: cyrillicLetters) != nil
+    }
+
     static func isConsistent(_ token: String, with layout: KeyboardLayout) -> Bool {
         switch layout {
         case .usEnglish:
-            token.rangeOfCharacter(from: cyrillicLetters) == nil
+            containsCyrillicLetter(token) == false
         case .russian, .ukrainian:
             token.rangeOfCharacter(from: latinLetters) == nil
         }

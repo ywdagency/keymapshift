@@ -7,7 +7,7 @@ struct AutoCorrectionUndoCandidate: Equatable {
     let targetLayout: KeyboardLayout
     let bundleID: String
     let expiresAt: Date
-    var trailingDelimiter: String = " "
+    var delimiter = RewriteDelimiter(original: " ", replacement: " ")
     var focusIdentity: FocusedInputIdentity? = nil
 }
 

@@ -1,5 +1,14 @@
 import Foundation
 
+struct RewriteDelimiter: Equatable {
+    let original: String
+    let replacement: String
+
+    var reversed: Self {
+        Self(original: replacement, replacement: original)
+    }
+}
+
 struct CorrectionRequest: Equatable {
     enum Source: String, Equatable {
         case manualLastWord

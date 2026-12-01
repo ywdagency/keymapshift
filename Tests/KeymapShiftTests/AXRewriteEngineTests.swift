@@ -207,3 +207,37 @@ func refusesToReportSuccessWhenAxDoesNotConfirmTheWrite() {
         try engine.replaceLastWordAtCaret(in: element, replacement: "привет")
     }
 }
+
+@Test
+func replacesAndRestoresWordAndPunctuationAtCaret() throws {
+    for strategy in [AXLastWordRewriteStrategy.selectedTextOnly, .valueReplacement] {
+        let element = FakeAXElement(value: "🙂 руддщ, tail", range: CFRange(location: 9, length: 0))
+        element.isSelectedTextSettable = true
+        let mapper = LayoutMapper()
+        let delimiter = RewriteDelimiter(
+            original: ",", replacement: mapper.mapTrailingPunctuation(",", from: .russian, to: .usEnglish)
+        )
+        let engine = AXRewriteEngine()
+        try engine.replaceLastWordAtCaret(in: element, replacement: "hello", observedToken: "руддщ",
+                                          delimiter: delimiter, strategy: strategy)
+        #expect(element.value == "🙂 hello? tail")
+        #expect(element.range?.location == 9)
+        try engine.replaceLastWordAtCaret(in: element, replacement: "руддщ", observedToken: "hello",
+                                          delimiter: delimiter.reversed, strategy: strategy)
+        #expect(element.value == "🙂 руддщ, tail")
+        #expect(element.range?.location == 9)
+    }
+}
+
+@Test
+func refusesToMapPunctuationWhenWordOrMarkDiffersAtCaret() {
+    let delimiter = RewriteDelimiter(original: ",", replacement: "?")
+    for value in ["руддщ.", "хруддщ,", "другое,"] {
+        let element = FakeAXElement(value: value, range: CFRange(location: value.utf16.count, length: 0))
+        #expect(throws: AXElementError.staleValue) {
+            try AXRewriteEngine().replaceLastWordAtCaret(in: element, replacement: "hello", observedToken: "руддщ",
+                                                         delimiter: delimiter)
+        }
+        #expect(element.stringValueWriteCount == 0)
+    }
+}

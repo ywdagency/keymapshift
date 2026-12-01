@@ -12,7 +12,7 @@ protocol SyntheticTextFallbackRewriting {
     func replaceLastToken(
         observedToken: String,
         replacement: String,
-        trailingDelimiter: String,
+        delimiter: RewriteDelimiter,
         targetLayout: KeyboardLayout,
         canContinue: () -> Bool
     ) -> Bool
@@ -35,15 +35,16 @@ struct SyntheticTextFallbackRewriteEngine: SyntheticTextFallbackRewriting {
     static func plan(
         observedToken: String,
         replacement: String,
-        trailingDelimiter: String
+        delimiter: RewriteDelimiter
     ) -> SyntheticRewritePlan? {
         guard observedToken.isEmpty == false,
               replacement.isEmpty == false,
-              trailingDelimiter.count <= 1
+              delimiter.original.count <= 1,
+              delimiter.replacement.count == delimiter.original.count
         else { return nil }
         return SyntheticRewritePlan(
-            deleteCount: observedToken.count + trailingDelimiter.count,
-            insertionText: replacement + trailingDelimiter
+            deleteCount: observedToken.count + delimiter.original.count,
+            insertionText: replacement + delimiter.replacement
         )
     }
 
@@ -58,14 +59,14 @@ struct SyntheticTextFallbackRewriteEngine: SyntheticTextFallbackRewriting {
     func replaceLastToken(
         observedToken: String,
         replacement: String,
-        trailingDelimiter: String,
+        delimiter: RewriteDelimiter,
         targetLayout: KeyboardLayout,
         canContinue: () -> Bool
     ) -> Bool {
         guard let plan = Self.plan(
             observedToken: observedToken,
             replacement: replacement,
-            trailingDelimiter: trailingDelimiter
+            delimiter: delimiter
         ) else { return false }
 
         guard let insertionEvents = Self.insertionEvents(

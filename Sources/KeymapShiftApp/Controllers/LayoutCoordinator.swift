@@ -9,6 +9,7 @@ final class LayoutCoordinator {
     private let inputSourceController: InputSourceController
     private let focusedElementResolver: FocusedElementResolving
     private let inputMonitor: any InputMonitoring
+    private let layoutMapper = LayoutMapper()
     private let inferenceEngine: LayoutInferenceEngine
     private let learnedCorrectionStore: LearnedCorrectionStore
     private let correctionExceptionStore: CorrectionExceptionStore
@@ -594,7 +595,15 @@ final class LayoutCoordinator {
 
         let outcome = bufferManager.consume(event)
 
-        guard case let .delimiter(delimiter) = event, let completedToken = outcome.completedToken else {
+        let completedToken: String
+        let trailingDelimiter: String
+        if case let .delimiter(delimiter) = event, let token = outcome.completedToken {
+            completedToken = token
+            trailingDelimiter = String(delimiter)
+        } else if let boundary = bufferManager.punctuationBoundary(after: event) {
+            completedToken = boundary.token
+            trailingDelimiter = boundary.mark
+        } else {
             return
         }
 
@@ -609,13 +618,18 @@ final class LayoutCoordinator {
             return
         }
 
+        if (trailingDelimiter == "," || trailingDelimiter == "."),
+           correctionExceptionStore.contains(completedToken + trailingDelimiter, layout: observedLayout) {
+            return
+        }
+
         let frontmost = NSWorkspace.shared.frontmostApplication
         diagnosticsLogger.logTrace(
             "wordBoundary frontmost=\(frontmost?.bundleIdentifier ?? "unknown") token=\(redactedTokenSummary(completedToken, currentLayout: observedLayout))"
         )
         scheduleAutoFix(
             for: completedToken,
-            trailingDelimiter: String(delimiter),
+            trailingDelimiter: trailingDelimiter,
             inputSequence: monitoredEvent.sequence,
             observedLayout: observedLayout,
             snapshot: focusedSnapshot
@@ -761,6 +775,11 @@ final class LayoutCoordinator {
                 return
             }
             defer { inputMonitor.finishRewrite() }
+            let originalDelimiter = request.trailingDelimiter ?? ""
+            let delimiter = RewriteDelimiter(
+                original: originalDelimiter,
+                replacement: layoutMapper.mapTrailingPunctuation(originalDelimiter, from: currentLayout, to: targetLayout)
+            )
             if AXRewriteRoutingPolicy.requiresBoundedFallback(
                 bundleID: request.context.frontmostBundleID,
                 controlKind: request.context.controlKind,
@@ -772,6 +791,7 @@ final class LayoutCoordinator {
                 if performSyntheticFallbackIfAllowed(
                     error: AXElementError.unsupported,
                     request: request,
+                    delimiter: delimiter,
                     replacement: replacement,
                     targetLayout: targetLayout,
                     sourceLayout: currentLayout,
@@ -802,12 +822,14 @@ final class LayoutCoordinator {
                         in: element,
                         replacement: replacement,
                         observedToken: request.observedToken,
+                        delimiter: delimiter,
                         strategy: axRewriteStrategy(
                             for: request.context.controlKind,
                             element: element
                         )
                     )
                 }
+                _ = bufferManager.consume(.reset)
                 guard inputMonitor.canContinueRewrite() else { return }
                 let didSwitch = switchToLayout(
                     targetLayout,
@@ -815,6 +837,7 @@ final class LayoutCoordinator {
                 )
                 recordUndoCandidate(
                     request: request,
+                    delimiter: delimiter,
                     replacement: replacement,
                     sourceLayout: currentLayout,
                     targetLayout: targetLayout,
@@ -830,6 +853,7 @@ final class LayoutCoordinator {
                 if performSyntheticFallbackIfAllowed(
                     error: error,
                     request: request,
+                    delimiter: delimiter,
                     replacement: replacement,
                     targetLayout: targetLayout,
                     sourceLayout: currentLayout,
@@ -876,6 +900,7 @@ final class LayoutCoordinator {
     private func performSyntheticFallbackIfAllowed(
         error: Error,
         request: CorrectionRequest,
+        delimiter: RewriteDelimiter,
         replacement: String,
         targetLayout: KeyboardLayout,
         sourceLayout: KeyboardLayout,
@@ -891,7 +916,7 @@ final class LayoutCoordinator {
               NSWorkspace.shared.frontmostApplication?.bundleIdentifier == request.context.frontmostBundleID,
               SyntheticTextFallbackRewriteEngine.canRecover(after: error),
               let observedToken = request.observedToken,
-              let trailingDelimiter = request.trailingDelimiter
+              request.trailingDelimiter != nil
         else {
             return false
         }
@@ -911,7 +936,7 @@ final class LayoutCoordinator {
         guard syntheticFallbackRewriteEngine.replaceLastToken(
             observedToken: observedToken,
             replacement: replacement,
-            trailingDelimiter: trailingDelimiter,
+            delimiter: delimiter,
             targetLayout: targetLayout,
             canContinue: { [inputMonitor] in inputMonitor.canContinueRewrite() }
         ) else {
@@ -919,9 +944,11 @@ final class LayoutCoordinator {
             return false
         }
 
+        _ = bufferManager.consume(.reset)
         diagnosticsLogger.logTrace("syntheticFallback result=success bundle=\(request.context.frontmostBundleID)")
         recordUndoCandidate(
             request: request,
+            delimiter: delimiter,
             replacement: replacement,
             sourceLayout: sourceLayout,
             targetLayout: targetLayout,
@@ -935,6 +962,7 @@ final class LayoutCoordinator {
 
     private func recordUndoCandidate(
         request: CorrectionRequest,
+        delimiter: RewriteDelimiter,
         replacement: String,
         sourceLayout: KeyboardLayout,
         targetLayout: KeyboardLayout,
@@ -964,7 +992,7 @@ final class LayoutCoordinator {
                 targetLayout: targetLayout,
                 bundleID: request.context.frontmostBundleID,
                 expiresAt: expiresAt,
-                trailingDelimiter: request.trailingDelimiter ?? "",
+                delimiter: delimiter,
                 focusIdentity: focusIdentity
             )
         )
@@ -1024,6 +1052,7 @@ final class LayoutCoordinator {
                 in: snapshot.element,
                 replacement: candidate.originalToken,
                 observedToken: candidate.replacementToken,
+                delimiter: candidate.delimiter.reversed,
                 strategy: axRewriteStrategy(
                     for: snapshot.context.controlKind,
                     element: snapshot.element
@@ -1053,7 +1082,7 @@ final class LayoutCoordinator {
             guard syntheticFallbackRewriteEngine.replaceLastToken(
                     observedToken: candidate.replacementToken,
                     replacement: candidate.originalToken,
-                    trailingDelimiter: candidate.trailingDelimiter,
+                    delimiter: candidate.delimiter.reversed,
                     targetLayout: candidate.sourceLayout,
                     canContinue: { [inputMonitor] in inputMonitor.canContinueRewrite() }
                   )

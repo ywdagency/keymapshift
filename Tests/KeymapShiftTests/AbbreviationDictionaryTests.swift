@@ -37,7 +37,7 @@ func recognizesUSBSDAndSDIInCyrillicLayouts(layout: KeyboardLayout) {
         ? [("ГЫИ", "USB"), ("ЫВ", "SD"), ("ЫВШ", "SDI")]
         : [("ГІИ", "USB"), ("ІВ", "SD"), ("ІВШ", "SDI")]
     for (token, expected) in examples {
-        for punctuation in ["", ",", ".", "!"] {
+        for (punctuation, corrected) in [("", ""), (",", "?"), (".", "/"), ("!", "!")] {
             let decision = engine.inferCorrection(
                 for: token + punctuation, currentLayout: layout, requiresDictionaryMatch: true
             )
@@ -45,7 +45,7 @@ func recognizesUSBSDAndSDIInCyrillicLayouts(layout: KeyboardLayout) {
                 Issue.record("Expected a known abbreviation correction, got \(decision)")
                 continue
             }
-            #expect(replacement == expected + punctuation)
+            #expect(replacement == expected + corrected)
             #expect(target == .usEnglish)
             #expect(confidence >= AppConstants.minimumConfidence)
         }

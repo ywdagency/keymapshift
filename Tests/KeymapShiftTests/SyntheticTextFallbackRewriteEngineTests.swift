@@ -8,7 +8,7 @@ func syntheticFallbackPlanPreservesTrailingSpace() {
     let plan = SyntheticTextFallbackRewriteEngine.plan(
         observedToken: "ghbdtn",
         replacement: "привет",
-        trailingDelimiter: " "
+        delimiter: RewriteDelimiter(original: " ", replacement: " ")
     )
 
     #expect(plan == SyntheticRewritePlan(deleteCount: 7, insertionText: "привет "))
@@ -19,7 +19,7 @@ func syntheticFallbackPlanSupportsUndoAfterDelimiterWasDeleted() {
     let plan = SyntheticTextFallbackRewriteEngine.plan(
         observedToken: "API",
         replacement: "ФЗШ",
-        trailingDelimiter: ""
+        delimiter: RewriteDelimiter(original: "", replacement: "")
     )
 
     #expect(plan == SyntheticRewritePlan(deleteCount: 3, insertionText: "ФЗШ"))
@@ -30,7 +30,7 @@ func syntheticFallbackPlanPreservesTrailingPunctuation() {
     let plan = SyntheticTextFallbackRewriteEngine.plan(
         observedToken: "rfr",
         replacement: "как",
-        trailingDelimiter: "."
+        delimiter: RewriteDelimiter(original: ".", replacement: ".")
     )
 
     #expect(plan == SyntheticRewritePlan(deleteCount: 4, insertionText: "как."))
@@ -41,7 +41,7 @@ func syntheticFallbackPlanPreservesAmbiguousPunctuationBeforeTrailingSpace() {
     let plan = SyntheticTextFallbackRewriteEngine.plan(
         observedToken: "ghbdtn.",
         replacement: "привет.",
-        trailingDelimiter: " "
+        delimiter: RewriteDelimiter(original: " ", replacement: " ")
     )
 
     #expect(plan == SyntheticRewritePlan(deleteCount: 8, insertionText: "привет. "))
@@ -49,9 +49,9 @@ func syntheticFallbackPlanPreservesAmbiguousPunctuationBeforeTrailingSpace() {
 
 @Test
 func syntheticFallbackPlanRefusesEmptyOrAmbiguousInput() {
-    #expect(SyntheticTextFallbackRewriteEngine.plan(observedToken: "", replacement: "привет", trailingDelimiter: " ") == nil)
-    #expect(SyntheticTextFallbackRewriteEngine.plan(observedToken: "ghbdtn", replacement: "", trailingDelimiter: " ") == nil)
-    #expect(SyntheticTextFallbackRewriteEngine.plan(observedToken: "ghbdtn", replacement: "привет", trailingDelimiter: "  ") == nil)
+    #expect(SyntheticTextFallbackRewriteEngine.plan(observedToken: "", replacement: "привет", delimiter: RewriteDelimiter(original: " ", replacement: " ")) == nil)
+    #expect(SyntheticTextFallbackRewriteEngine.plan(observedToken: "ghbdtn", replacement: "", delimiter: RewriteDelimiter(original: " ", replacement: " ")) == nil)
+    #expect(SyntheticTextFallbackRewriteEngine.plan(observedToken: "ghbdtn", replacement: "привет", delimiter: RewriteDelimiter(original: "  ", replacement: "  ")) == nil)
 }
 
 @Test
@@ -131,4 +131,13 @@ private func unicodeText(of event: CGEvent) -> String {
         )
     }
     return String(decoding: buffer.prefix(length), as: UTF16.self)
+}
+
+@Test
+func boundedFallbackMapsAndRestoresTheObservedMark() {
+    let delimiter = RewriteDelimiter(original: ",", replacement: "?")
+    #expect(SyntheticTextFallbackRewriteEngine.plan(observedToken: "руддщ", replacement: "hello", delimiter: delimiter)
+            == SyntheticRewritePlan(deleteCount: 6, insertionText: "hello?"))
+    #expect(SyntheticTextFallbackRewriteEngine.plan(observedToken: "hello", replacement: "руддщ", delimiter: delimiter.reversed)
+            == SyntheticRewritePlan(deleteCount: 6, insertionText: "руддщ,"))
 }

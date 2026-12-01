@@ -13,7 +13,7 @@ struct LayoutMapper {
         "`": "'", "q": "й", "w": "ц", "e": "у", "r": "к", "t": "е", "y": "н", "u": "г", "i": "ш", "o": "щ", "p": "з",
         "[": "х", "]": "ї", "a": "ф", "s": "і", "d": "в", "f": "а", "g": "п", "h": "р", "j": "о", "k": "л",
         "l": "д", ";": "ж", "'": "є", "z": "я", "x": "ч", "c": "с", "v": "м", "b": "и", "n": "т", "m": "ь",
-        ",": "б", ".": "ю", "/": ".", "\\": "ґ"
+        ",": "б", ".": "ю", "/": ".", "?": ",", "\\": "ґ"
     ]
     private let ukrainianToUs: [Character: Character]
 
@@ -44,6 +44,16 @@ struct LayoutMapper {
         case .russian: return map(usToken, using: usToRussian)
         case .ukrainian: return map(usToken, using: usToUkrainian)
         }
+    }
+
+    func mapTrailingPunctuation(_ punctuation: String, from source: KeyboardLayout, to target: KeyboardLayout) -> String {
+        String(punctuation.map { character in
+            guard character.isPunctuation else { return character }
+            let mapped = map(String(character), from: source, to: target)
+            // A trailing mark is punctuation unless the whole token matched a dictionary word.
+            guard let mark = mapped.first, mark.isPunctuation else { return character }
+            return mark
+        })
     }
 
     private func map(_ token: String, using mapping: [Character: Character]) -> String {

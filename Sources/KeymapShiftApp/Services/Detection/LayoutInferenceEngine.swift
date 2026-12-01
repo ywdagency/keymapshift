@@ -228,7 +228,9 @@ struct LayoutInferenceEngine {
             return .ignore
         }
         return .rewriteAndMaybeSwitch(
-            replacement: match.replacement + split.trailingPunctuation,
+            replacement: match.replacement + mapper.mapTrailingPunctuation(
+                split.trailingPunctuation, from: currentLayout, to: match.layout
+            ),
             targetLayout: match.layout,
             reason: "Detected a known uppercase abbreviation typed on the wrong layout.",
             confidence: 0.98
@@ -272,7 +274,9 @@ struct LayoutInferenceEngine {
         }
 
         return .rewriteAndMaybeSwitch(
-            replacement: dictionaryEntry.correctToken + split.trailingPunctuation,
+            replacement: dictionaryEntry.correctToken + mapper.mapTrailingPunctuation(
+                split.trailingPunctuation, from: dictionaryEntry.sourceLayout, to: dictionaryEntry.targetLayout
+            ),
             targetLayout: dictionaryEntry.targetLayout,
             reason: "Detected a dictionary-backed wrong-layout word.",
             confidence: 0.98

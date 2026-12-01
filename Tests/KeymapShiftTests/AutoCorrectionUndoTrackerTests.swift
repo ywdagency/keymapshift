@@ -55,7 +55,7 @@ func escapeUndoRetainsTheDelimiterForBoundedFallback() {
     let plan = SyntheticTextFallbackRewriteEngine.plan(
         observedToken: candidate.replacementToken,
         replacement: candidate.originalToken,
-        trailingDelimiter: candidate.trailingDelimiter
+        delimiter: candidate.delimiter.reversed
     )
     #expect(plan == SyntheticRewritePlan(deleteCount: 4, insertionText: "ФЗШ "))
 }

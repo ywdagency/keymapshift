@@ -133,7 +133,7 @@ func fastTypingDuringFallbackIsDeliveredAfterTheCompleteReplacement(pauseNumber:
             for event in rapidEvents { #expect(harness.receive(event) == false) }
         }
     )
-    #expect(engine.replaceLastToken(observedToken: "руддщ", replacement: "hello", trailingDelimiter: " ",
+    #expect(engine.replaceLastToken(observedToken: "руддщ", replacement: "hello", delimiter: RewriteDelimiter(original: " ", replacement: " "),
                                     targetLayout: .usEnglish, canContinue: { harness.monitor.canContinueRewrite() }))
     #expect(harness.text == "hello ")
     // finishRewrite only posts a fence; real keys stay held until the callback sees it.
@@ -300,10 +300,10 @@ func staleCompletionAndTimeoutCannotReleaseANewerSession() throws {
 func fallbackRefusesCancellationAndOversizedPlansBeforeDeletingAnything() {
     var posted = 0
     let engine = SyntheticTextFallbackRewriteEngine(postEvent: { _ in posted += 1 }, pause: { _ in })
-    #expect(engine.replaceLastToken(observedToken: "руддщ", replacement: "hello", trailingDelimiter: " ",
+    #expect(engine.replaceLastToken(observedToken: "руддщ", replacement: "hello", delimiter: RewriteDelimiter(original: " ", replacement: " "),
                                     targetLayout: .usEnglish, canContinue: { false }) == false)
     #expect(engine.replaceLastToken(observedToken: String(repeating: "a", count: 129), replacement: "b",
-                                    trailingDelimiter: " ", targetLayout: .usEnglish, canContinue: { true }) == false)
+                                    delimiter: RewriteDelimiter(original: " ", replacement: " "), targetLayout: .usEnglish, canContinue: { true }) == false)
     #expect(posted == 0)
 }
 
@@ -380,7 +380,7 @@ func fallbackStopsDeletingAsSoonAsQueueOverflowCancelsIt() throws {
             }
         }
     )
-    #expect(engine.replaceLastToken(observedToken: "руддщ", replacement: "hello", trailingDelimiter: " ",
+    #expect(engine.replaceLastToken(observedToken: "руддщ", replacement: "hello", delimiter: RewriteDelimiter(original: " ", replacement: " "),
                                     targetLayout: .usEnglish, canContinue: { harness.monitor.canContinueRewrite() }) == false)
     #expect(syntheticCount == 2)
     try harness.finish()

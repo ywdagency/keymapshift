@@ -57,3 +57,16 @@ func pasteResetsBuffer() {
     let outcome = manager.consume(.paste)
     #expect(outcome.currentToken.isEmpty)
 }
+
+@Test
+func cyrillicCommaOffersAnImmediateBoundaryAndSurvivesFastFollowingSpace() {
+    var manager = BufferManager()
+    for character in "руддщ," { _ = manager.consume(.text(String(character))) }
+    let boundary = manager.punctuationBoundary(after: .text(","))
+    #expect(boundary?.token == "руддщ")
+    #expect(boundary?.mark == ",")
+    #expect(manager.consume(.delimiter(" ")).completedToken == "руддщ,")
+
+    for character in "ghbdtn," { _ = manager.consume(.text(String(character))) }
+    #expect(manager.punctuationBoundary(after: .text(",")) == nil)
+}

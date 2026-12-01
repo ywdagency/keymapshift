@@ -422,7 +422,7 @@ func refusesInvalidOrExistingLearningCandidate() {
 @Test(arguments: [
     DictionaryLookupCase(input: "црфеэы", expected: "what's"),
     DictionaryLookupCase(input: "Црфеэы", expected: "What's"),
-    DictionaryLookupCase(input: "црфеэы,", expected: "what's,")
+    DictionaryLookupCase(input: "црфеэы,", expected: "what's?")
 ])
 func autoFixRecognizesWhatsContraction(testCase: DictionaryLookupCase) {
     var buffer = BufferManager()
@@ -450,4 +450,17 @@ func whatsContractionDoesNotWidenUnknownApostropheCorrections() {
     #expect(engine.inferCorrection(
         for: "црфеэя", currentLayout: .russian, requiresDictionaryMatch: true
     ) == .ignore)
+}
+
+@Test
+func mapsBufferedTrailingPunctuationOnlyWithAConfirmedWord() {
+    let engine = LayoutInferenceEngine()
+    let decision = engine.inferCorrection(for: "руддщ,,", currentLayout: .russian, requiresDictionaryMatch: true)
+    guard case let .rewriteAndMaybeSwitch(replacement, layout, _, _) = decision else {
+        Issue.record("Expected a dictionary-backed correction")
+        return
+    }
+    #expect(replacement == "hello??")
+    #expect(layout == .usEnglish)
+    #expect(engine.inferCorrection(for: "hello,", currentLayout: .usEnglish, requiresDictionaryMatch: true) == .ignore)
 }

@@ -45,6 +45,7 @@ struct AXRewriteEngine {
         in element: AXElementProtocol,
         replacement: String,
         observedToken: String?,
+        delimiter: RewriteDelimiter? = nil,
         strategy: AXLastWordRewriteStrategy = .valueReplacement
     ) throws -> Bool {
         guard element.isSelectedTextRangeSettable else {
@@ -62,27 +63,34 @@ struct AXRewriteEngine {
             throw AXElementError.missingSelection
         }
 
-        let replacementRange = Self.lastWordRange(in: value, caretLocation: caretRange.location)
-            ?? Self.suffixRange(for: observedToken, in: value)
-
-        guard let replacementRange else {
-            throw AXElementError.invalidRange
-        }
-
-        if let observedToken,
-           value[replacementRange] != observedToken {
-            throw AXElementError.staleValue
+        let replacementRange: Range<String.Index>
+        let insertion: String
+        if let delimiter, let observedToken,
+           delimiter.original.first?.isPunctuation == true || observedToken.last.map(BufferManager.isWordBoundary) == true {
+            replacementRange = try Self.observedRange(
+                for: observedToken + delimiter.original, in: value, endingAt: caretRange.location
+            )
+            insertion = replacement + delimiter.replacement
+        } else {
+            guard let range = Self.lastWordRange(in: value, caretLocation: caretRange.location)
+                ?? Self.suffixRange(for: observedToken, in: value)
+            else { throw AXElementError.invalidRange }
+            if let observedToken, value[range] != observedToken {
+                throw AXElementError.staleValue
+            }
+            replacementRange = range
+            insertion = replacement
         }
 
         let replacementNSRange = NSRange(replacementRange, in: value)
-        let updated = value.replacingCharacters(in: replacementRange, with: replacement)
+        let updated = value.replacingCharacters(in: replacementRange, with: insertion)
         let caretLocation: Int
         if caretRange.location <= value.utf16.count {
             caretLocation = max(
                 0,
                 min(
                     updated.utf16.count,
-                    caretRange.location + replacement.utf16.count - replacementNSRange.length
+                    caretRange.location + insertion.utf16.count - replacementNSRange.length
                 )
             )
         } else {
@@ -104,7 +112,7 @@ struct AXRewriteEngine {
                 try element.setSelectedTextRange(
                     CFRange(location: replacementNSRange.location, length: replacementNSRange.length)
                 )
-                try element.setSelectedText(replacement)
+                try element.setSelectedText(insertion)
             } catch {
                 try? element.setSelectedTextRange(originalCaretRange)
                 throw error
@@ -127,6 +135,20 @@ struct AXRewriteEngine {
         else {
             throw AXElementError.verificationFailed
         }
+    }
+
+    private static func observedRange(for text: String, in value: String, endingAt caret: Int) throws -> Range<String.Index> {
+        let length = text.utf16.count
+        guard length > 0, caret >= length, caret <= value.utf16.count,
+              let range = Range(NSRange(location: caret - length, length: length), in: value),
+              value[range] == text
+        else { throw AXElementError.staleValue }
+
+        let prefix = value[..<range.lowerBound]
+        if let preceding = prefix.last, BufferManager.isWordBoundary(preceding) == false {
+            throw AXElementError.staleValue
+        }
+        return range
     }
 
     static func lastWordRange(in value: String, caretLocation: Int) -> Range<String.Index>? {
