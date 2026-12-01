@@ -26,7 +26,7 @@ enum MessagesComposerRewrite {
             // Messages can capitalize the first character of a draft when Space commits it.
             guard let first = token.first, first.isLowercase, caret.location == original.utf16.count
             else { throw AXElementError.staleValue }
-            let capitalized = first.uppercased() + token.dropFirst() + delimiter.original
+            let capitalized = first.uppercased() + String(token.dropFirst()) + delimiter.original
             guard capitalized.utf16.count == original.utf16.count, capitalized.count == original.count
             else { throw AXElementError.staleValue }
             range = try AXRewriteEngine.observedRange(for: capitalized, in: value, endingAt: caret.location)
