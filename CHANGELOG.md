@@ -1,6 +1,10 @@
 # Changelog
 
-## Unreleased
+## KeymapShift 0.2.7
+
+Build 10 fixes wrong-layout correction in the Slack desktop composer and macOS Messages. Slack verifies the word and delimiter at the caret before replacement. Messages selects the matching text and replaces it in one input, including when it capitalizes the first letter of a draft. Both paths were exercised in real unsent drafts.
+
+## KeymapShift 0.2.6 candidate
 
 KeymapShift 0.2.6 (build 9) corrects trailing punctuation with a wrong-layout word. Typing `руддщ,` on the Russian layout produces `hello?`. Immediate Esc restores the original punctuation and word.
 

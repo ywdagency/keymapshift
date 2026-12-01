@@ -5,15 +5,15 @@
 A native macOS menu bar utility that corrects words typed with the wrong keyboard layout. Built with Swift 6, SwiftUI, AppKit, CoreGraphics, and Accessibility APIs, with all text processing on the Mac.
 
 > [!WARNING]
-> Automated tests cover the core logic and simulated text controls; the manual cross-app compatibility matrix is incomplete. Do not rely on it for important text. Version 0.2.1 is available as a signed, notarized release.
+> Automated tests cover the core logic and simulated text controls; the manual cross-app compatibility matrix is incomplete. Do not rely on it for important text.
 
-KeymapShift is the new name for TypeSwitch. The current KeymapShift candidate is **0.2.6 (build 9)**. The current public download is TypeSwitch 0.2.1. See [candidate release notes](docs/releases/0.2.6.md).
+KeymapShift is the new name for TypeSwitch. Version **0.2.7 (build 10)** adds verified wrong-layout correction in the Slack desktop composer and macOS Messages.
 
 ## Installation
 
-**[Download TypeSwitch 0.2.1 for macOS](https://github.com/ywdagency/keymapshift/releases/download/v0.2.1/TypeSwitch-0.2.1-macOS-universal.dmg)** — universal app for Apple silicon and Intel Macs running macOS 15 or newer. No Xcode or Python is needed to run it.
+**[Download KeymapShift 0.2.7 for macOS](https://github.com/ywdagency/keymapshift/releases/download/v0.2.7/KeymapShift-0.2.7-macOS-universal.dmg)** — universal app for Apple silicon and Intel Macs running macOS 15 or newer.
 
-Open the DMG, drag TypeSwitch into Applications, then open the installed app and grant Input Monitoring and Accessibility through Settings → General. The app is signed with Developer ID, notarized by Apple, and passed Gatekeeper checks. See [release notes](https://github.com/ywdagency/keymapshift/releases/tag/v0.2.1), the [SHA-256 checksum](https://github.com/ywdagency/keymapshift/releases/download/v0.2.1/TypeSwitch-0.2.1-macOS-universal.dmg.sha256), and [installation instructions](docs/installation.md). The [distribution guide](docs/distribution.md) covers building release packages.
+Quit any running copy of TypeSwitch or KeymapShift, open the DMG, and drag KeymapShift into Applications. Open the installed app and grant Accessibility if prompted. Existing release settings and dictionaries carry over. See the [release notes](https://github.com/ywdagency/keymapshift/releases/tag/v0.2.7), [SHA-256 checksum](https://github.com/ywdagency/keymapshift/releases/download/v0.2.7/KeymapShift-0.2.7-macOS-universal.dmg.sha256), and [installation guide](docs/installation.md).
 
 ## What it does
 

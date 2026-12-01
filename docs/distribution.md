@@ -5,15 +5,15 @@ The repository prepares universal macOS 15+ DMGs with an Applications shortcut, 
 ## Local packaging check
 
 ```sh
-./scripts/build-release.sh 0.2.6 9 --preview
+./scripts/build-release.sh 0.2.7 10 --preview
 ```
 
-This builds both arm64 and x86_64, assembles and verifies an ad-hoc signed app, and writes `dist/KeymapShift-0.2.6-macOS-universal-preview.dmg` with its checksum. It does not install, launch, notarize, or upload the app. `PREVIEW.txt` marks the image as unsuitable for public installation. Architecture verification confirms the binary contains both slices; Intel execution requires a separate Intel Mac test.
+This builds both arm64 and x86_64, assembles and verifies an ad-hoc signed app, and writes `dist/KeymapShift-0.2.7-macOS-universal-preview.dmg` with its checksum. It does not install, launch, notarize, or upload the app. `PREVIEW.txt` marks the image as unsuitable for public installation. Architecture verification confirms the binary contains both slices; Intel execution requires a separate Intel Mac test.
 
 Verify the assembled preview with:
 
 ```sh
-python3 scripts/verify-dmg.py dist/KeymapShift-0.2.6-macOS-universal-preview.dmg --version 0.2.6 --build-number 9 --preview
+python3 scripts/verify-dmg.py dist/KeymapShift-0.2.7-macOS-universal-preview.dmg --version 0.2.7 --build-number 10 --preview
 ```
 
 The verifier mounts the image read-only and checks its checksum, metadata, source revision, dictionaries, license notices, installation shortcut, and both binary architectures. Distribution mode (without `--preview`) additionally requires Developer ID signing, hardened runtime, timestamps, stapled app/image tickets, and Gatekeeper acceptance. It never installs or launches the app and detaches the image after validation or failure. Use a checkout matching the build's source revision, or pass its checkout path with `--source-dir`.
@@ -31,7 +31,7 @@ With a Developer ID identity in the local keychain and credentials previously st
 ```sh
 CODE_SIGN_IDENTITY='Developer ID Application: Your Name (TEAMID)' \
 NOTARYTOOL_PROFILE='typeswitch-notary' \
-./scripts/build-release.sh 0.2.6 9
+./scripts/build-release.sh 0.2.7 10
 ```
 
 The script signs with hardened runtime and a secure timestamp, submits an app ZIP to Apple, staples and validates the app ticket, builds and signs the DMG, submits it, staples and validates its ticket, and checks Gatekeeper acceptance before writing the final DMG and checksum to `dist/`. Ticket retrieval errors during stapling or validation with stapler exit code 68 receive at most three attempts with 5 and 10 second delays. Other ticket errors stop immediately; notarization submissions are not retried automatically. Signature, ticket validation, and Gatekeeper checks remain mandatory. Failed checks stop packaging. Only this mode is suitable for a release asset. Build from the intended clean, reviewed commit; notarization uploads the built app and DMG to Apple and does not send user data.
