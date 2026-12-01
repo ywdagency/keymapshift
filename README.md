@@ -15,6 +15,8 @@ KeymapShift is the new name for TypeSwitch. Version **0.2.7 (build 10)** adds ve
 
 Quit any running copy of TypeSwitch or KeymapShift, open the DMG, and drag KeymapShift into Applications. Open the installed app and grant Accessibility if prompted. Existing release settings and dictionaries carry over. See the [release notes](https://github.com/ywdagency/keymapshift/releases/tag/v0.2.7), [SHA-256 checksum](https://github.com/ywdagency/keymapshift/releases/download/v0.2.7/KeymapShift-0.2.7-macOS-universal.dmg.sha256), and [installation guide](docs/installation.md).
 
+Versions through 0.2.7 require a manual update. Install the first Sparkle-enabled release from its DMG once. After that, enable automatic updates when prompted or choose **Check for Updates…** in the menu bar.
+
 ## What it does
 
 When a dictionary-backed word such as `ghbdtn` is typed with the US English layout, KeymapShift can replace it with `привет` and switch the input source. It supports English, Russian, and Ukrainian layouts, refuses ambiguous candidates, and lets the user pause correction or ignore individual apps.
@@ -48,7 +50,7 @@ Read the [architecture](docs/architecture.md), [privacy model](docs/privacy.md),
 
 ## Build and test
 
-Requires macOS 15 or newer and a Swift 6 toolchain with macOS SDK support, such as Xcode command line tools. There are no third-party Swift package dependencies or API keys to configure.
+Requires macOS 15 or newer and a Swift 6 toolchain with macOS SDK support, such as Xcode command line tools. SwiftPM resolves the pinned Sparkle framework. Local builds run without update checks or API keys.
 
 ```sh
 git clone https://github.com/ywdagency/keymapshift.git
@@ -73,7 +75,7 @@ For the source candidate, grant Accessibility only if you intend to test the uti
 
 ## Privacy and limitations
 
-The app has no network client, telemetry, cloud account, or runtime dictionary download. It keeps a short current-word buffer in memory. Confirmed learned words, exceptions, and settings stay in local UserDefaults; optional local diagnostics contain redacted decision and control metadata. The dictionary regeneration script downloads public upstream data only when a developer explicitly runs it.
+Release builds with Sparkle can contact GitHub Releases for signed app updates. Text processing and dictionaries work offline. KeymapShift keeps a short current-word buffer in memory. Confirmed learned words, exceptions, and settings stay in local UserDefaults; optional local diagnostics contain redacted decision and control metadata. The dictionary regeneration script downloads public upstream data only when a developer explicitly runs it.
 
 The project does not claim universal editor support. Secure fields, terminal-like contexts, ignored apps, stale input, and ambiguous words are refused. Manual testing of permission behavior, browser fields, and caret preservation is still in progress. See [security reporting](SECURITY.md) for reporting a possible data exposure.
 

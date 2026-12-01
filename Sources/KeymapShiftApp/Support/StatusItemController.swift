@@ -24,6 +24,7 @@ final class StatusItemController: NSObject {
     private let coordinator: LayoutCoordinator
     private let statusItem: NSStatusItem
     private let menu = NSMenu()
+    private let softwareUpdates = SoftwareUpdates()
 
     init(appModel: AppModel, coordinator: LayoutCoordinator) {
         self.appModel = appModel
@@ -103,6 +104,10 @@ final class StatusItemController: NSObject {
 
         addMenuItem(title: "Settings…", action: #selector(openSettings))
         menu.addItem(.separator())
+        if let softwareUpdates {
+            softwareUpdates.addMenuItems(to: menu)
+            menu.addItem(.separator())
+        }
         addMenuItem(title: "Quit KeymapShift", action: #selector(quitApp))
     }
 

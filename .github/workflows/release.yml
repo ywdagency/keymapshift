@@ -6,12 +6,12 @@ on:
       version:
         description: 'Unused release version (X.Y.Z)'
         required: true
-        default: '0.2.7'
+        default: '0.2.8'
         type: string
       build_number:
         description: 'Increasing positive build number'
         required: true
-        default: '10'
+        default: '11'
         type: string
       update_draft:
         description: 'Replace assets in an existing unpublished draft (increase the build number)'
@@ -119,6 +119,26 @@ jobs:
         run: ./scripts/build-release.sh "$RELEASE_VERSION" "$RELEASE_BUILD"
       - name: Verify packaged release
         run: python3 scripts/verify-dmg.py "dist/KeymapShift-$RELEASE_VERSION-macOS-universal.dmg" --version "$RELEASE_VERSION" --build-number "$RELEASE_BUILD"
+      - name: Read current stable feed
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          latest="$(gh api "repos/$GITHUB_REPOSITORY/releases/latest")"
+          if jq -e 'any(.assets[]; .name == "appcast.xml")' <<< "$latest" > /dev/null; then
+            tag="$(jq -r '.tag_name' <<< "$latest")"
+            gh release download "$tag" --repo "$GITHUB_REPOSITORY" --pattern appcast.xml --dir "$RUNNER_TEMP"
+          fi
+      - name: Prepare signed update feed
+        env:
+          SPARKLE_PRIVATE_KEY: ${{ secrets.SPARKLE_PRIVATE_KEY }}
+        run: |
+          set -euo pipefail
+          args=("dist/KeymapShift-$RELEASE_VERSION-macOS-universal.dmg" "$RELEASE_VERSION" "$RELEASE_BUILD")
+          if [[ -f "$RUNNER_TEMP/appcast.xml" ]]; then
+            args+=(--previous-feed "$RUNNER_TEMP/appcast.xml")
+          fi
+          python3 scripts/prepare-appcast.py "${args[@]}"
       - name: Create draft prerelease
         env:
           GH_TOKEN: ${{ github.token }}
@@ -130,7 +150,8 @@ jobs:
             test -z "$(git ls-remote --tags origin "refs/tags/v$RELEASE_VERSION")"
             gh release upload "v$RELEASE_VERSION" --repo "$GITHUB_REPOSITORY" --clobber \
               "dist/KeymapShift-$RELEASE_VERSION-macOS-universal.dmg" \
-              "dist/KeymapShift-$RELEASE_VERSION-macOS-universal.dmg.sha256"
+              "dist/KeymapShift-$RELEASE_VERSION-macOS-universal.dmg.sha256" \
+              "dist/appcast.xml"
             gh release edit "v$RELEASE_VERSION" --repo "$GITHUB_REPOSITORY" \
               --target "$GITHUB_SHA" --title "KeymapShift $RELEASE_VERSION" \
               --notes-file "docs/releases/$RELEASE_VERSION.md"
@@ -140,7 +161,8 @@ jobs:
               --draft --prerelease --title "KeymapShift $RELEASE_VERSION" \
               --notes-file "docs/releases/$RELEASE_VERSION.md" \
               "dist/KeymapShift-$RELEASE_VERSION-macOS-universal.dmg" \
-              "dist/KeymapShift-$RELEASE_VERSION-macOS-universal.dmg.sha256"
+              "dist/KeymapShift-$RELEASE_VERSION-macOS-universal.dmg.sha256" \
+              "dist/appcast.xml"
           fi
       - name: Remove signing credentials
         if: always()
