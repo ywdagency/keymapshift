@@ -126,11 +126,12 @@ def main() -> None:
                 app = verify_contents(Path(mount), args.source_dir, args.version, args.build_number, args.preview)
                 verify_update_configuration(app, args.source_dir, args.preview)
                 framework = app / "Contents/Frameworks/Sparkle.framework"
-                for binary in ("Sparkle", "Autoupdate", "Updater.app/Contents/MacOS/Updater"):
-                    run("lipo", str(framework / binary), "-verify_arch", "arm64", "x86_64")
+                binaries = [app / "Contents/MacOS/KeymapShift", framework / "Sparkle",
+                            framework / "Autoupdate", framework / "Updater.app/Contents/MacOS/Updater"]
+                for binary in binaries:
+                    for architecture in ("arm64", "x86_64"):
+                        run("lipo", str(binary), "-verify_arch", architecture)
                 run("codesign", "--verify", "--deep", "--strict", str(app))
-                for architecture in ("arm64", "x86_64"):
-                    run("lipo", str(app / "Contents/MacOS/KeymapShift"), "-verify_arch", architecture)
                 if not args.preview:
                     signature = run("codesign", "-dvvv", str(app))
                     if "Authority=Developer ID Application:" not in signature or "runtime" not in signature or "Timestamp=" not in signature:
