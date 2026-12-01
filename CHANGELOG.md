@@ -1,5 +1,9 @@
 # Changelog
 
+## KeymapShift 0.2.8
+
+Build 11 adds signed in-app updates from GitHub Releases. Users can enable hourly background checks and installation on quit, or update immediately from the menu bar. Install 0.2.8 manually when upgrading from an earlier version.
+
 ## KeymapShift 0.2.7
 
 Build 10 fixes wrong-layout correction in the Slack desktop composer and macOS Messages. Slack verifies the word and delimiter at the caret before replacement. Messages selects the matching text and replaces it in one input, including when it capitalizes the first letter of a draft. Both paths were exercised in real unsent drafts.
