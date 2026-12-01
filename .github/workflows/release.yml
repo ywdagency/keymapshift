@@ -6,12 +6,12 @@ on:
       version:
         description: 'Unused release version (X.Y.Z)'
         required: true
-        default: '0.2.5'
+        default: '0.2.6'
         type: string
       build_number:
         description: 'Increasing positive build number'
         required: true
-        default: '8'
+        default: '9'
         type: string
       update_draft:
         description: 'Replace assets in an existing unpublished draft (increase the build number)'

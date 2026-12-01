@@ -7,7 +7,7 @@ A native macOS menu bar utility that corrects words typed with the wrong keyboar
 > [!WARNING]
 > Automated tests cover the core logic and simulated text controls; the manual cross-app compatibility matrix is incomplete. Do not rely on it for important text. Version 0.2.1 is available as a signed, notarized release.
 
-KeymapShift is the new name for TypeSwitch. The first KeymapShift candidate is **0.2.5 (build 8)**. The current public download is TypeSwitch 0.2.1. See [candidate release notes](docs/releases/0.2.5.md).
+KeymapShift is the new name for TypeSwitch. The current KeymapShift candidate is **0.2.6 (build 9)**. The current public download is TypeSwitch 0.2.1. See [candidate release notes](docs/releases/0.2.6.md).
 
 ## Installation
 

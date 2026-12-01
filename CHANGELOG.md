@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+KeymapShift 0.2.6 (build 9) corrects trailing punctuation with a wrong-layout word. Typing `руддщ,` on the Russian layout produces `hello?`. Immediate Esc restores the original punctuation and word.
+
+## KeymapShift 0.2.5 candidate
+
 KeymapShift 0.2.5 (build 8) renames TypeSwitch. Existing release and development installations retain their respective preferences, dictionaries, exceptions, and signing identities. The installer recognizes both bundle filenames.
 
 ## TypeSwitch 0.2.4 candidate
