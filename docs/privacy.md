@@ -4,7 +4,7 @@ KeymapShift is a local-only macOS utility. It exists to detect wrong-layout inpu
 
 ## Data Handling
 
-KeymapShift does not send text, diagnostics, app context, or permission state over the network. The v1 implementation has no telemetry, analytics, crash upload, sync, OCR, screen recording, or remote service dependency.
+KeymapShift does not send text, diagnostics, app context, or permission state over the network. Text correction works offline. In distribution builds, Sparkle checks GitHub Releases for signed updates when requested or when automatic checks are enabled. GitHub and its download CDN receive ordinary HTTPS request metadata, including the IP address and updater user agent. System profiling is disabled. The menu bar controls automatic checks and installation.
 
 App Layouts rules store only the selected application's bundle identifier/display name and input-source identifier/display name in local UserDefaults. While any rule exists, a process-local cache remembers the last input-source identifier for up to 128 app bundle identifiers so returning to another app can restore its layout. The cache contains no text or timestamps, is never logged or persisted, and is cleared on restart or removal of all rules. Window activation detection observes only a configured or remembered frontmost application's window identity, minimized state, and focused-control role/subrole metadata through Accessibility. First visits to untracked apps use only the workspace bundle identity and current input-source ID. It does not read window titles or text. These rules select the future input source without rewriting existing text and do not persist a history of app usage.
 

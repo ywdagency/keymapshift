@@ -75,6 +75,22 @@ def verify_contents(image: Path, source: Path, version: str, build: str, preview
     return app
 
 
+def verify_update_configuration(app: Path, source: Path, preview: bool) -> None:
+    info = plistlib.loads((app / "Contents/Info.plist").read_bytes())
+    if preview:
+        if "SUFeedURL" in info:
+            raise VerificationError("Preview must not enable the release updater.")
+        return
+    expected = {
+        "SUFeedURL": "https://github.com/ywdagency/keymapshift/releases/latest/download/appcast.xml",
+        "SUPublicEDKey": (source / "scripts/lib/sparkle-public-key.txt").read_text().strip(),
+        "SURequireSignedFeed": True,
+        "SUVerifyUpdateBeforeExtraction": True,
+    }
+    if any(info.get(key) != value for key, value in expected.items()):
+        raise VerificationError("Release update feed or signing configuration is incorrect.")
+
+
 def run(*args: str) -> str:
     result = subprocess.run(args, capture_output=True, text=True)
     if result.returncode:
@@ -108,6 +124,10 @@ def main() -> None:
             run("hdiutil", "attach", "-readonly", "-nobrowse", "-mountpoint", mount, str(dmg))
             try:
                 app = verify_contents(Path(mount), args.source_dir, args.version, args.build_number, args.preview)
+                verify_update_configuration(app, args.source_dir, args.preview)
+                framework = app / "Contents/Frameworks/Sparkle.framework"
+                for binary in ("Sparkle", "Autoupdate", "Updater.app/Contents/MacOS/Updater"):
+                    run("lipo", str(framework / binary), "-verify_arch", "arm64", "x86_64")
                 run("codesign", "--verify", "--deep", "--strict", str(app))
                 for architecture in ("arm64", "x86_64"):
                     run("lipo", str(app / "Contents/MacOS/KeymapShift"), "-verify_arch", architecture)

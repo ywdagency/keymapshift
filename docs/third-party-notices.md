@@ -2,6 +2,10 @@
 
 The root MIT License covers KeymapShift's original source code. It does not replace the terms of the bundled dictionary data. Full copied upstream notices are in [LICENSES](../LICENSES/); retrieval URLs, dates, and notice-file hashes are recorded in [sources.json](../LICENSES/sources.json).
 
+## Software updates
+
+KeymapShift bundles the [Sparkle framework](https://sparkle-project.org/). Its upstream copyright and third-party notices are reproduced in [LICENSES/Sparkle.txt](../LICENSES/Sparkle.txt).
+
 ## Dictionary sources
 
 `scripts/update-frequency-dictionaries.py` transforms these public datasets:

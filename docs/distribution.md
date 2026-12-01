@@ -5,15 +5,15 @@ The repository prepares universal macOS 15+ DMGs with an Applications shortcut, 
 ## Local packaging check
 
 ```sh
-./scripts/build-release.sh 0.2.7 10 --preview
+./scripts/build-release.sh 0.2.8 11 --preview
 ```
 
-This builds both arm64 and x86_64, assembles and verifies an ad-hoc signed app, and writes `dist/KeymapShift-0.2.7-macOS-universal-preview.dmg` with its checksum. It does not install, launch, notarize, or upload the app. `PREVIEW.txt` marks the image as unsuitable for public installation. Architecture verification confirms the binary contains both slices; Intel execution requires a separate Intel Mac test.
+This builds both arm64 and x86_64, assembles and verifies an ad-hoc signed app, and writes `dist/KeymapShift-0.2.8-macOS-universal-preview.dmg` with its checksum. It does not install, launch, notarize, or upload the app. `PREVIEW.txt` marks the image as unsuitable for public installation. Architecture verification confirms the binary contains both slices; Intel execution requires a separate Intel Mac test.
 
 Verify the assembled preview with:
 
 ```sh
-python3 scripts/verify-dmg.py dist/KeymapShift-0.2.7-macOS-universal-preview.dmg --version 0.2.7 --build-number 10 --preview
+python3 scripts/verify-dmg.py dist/KeymapShift-0.2.8-macOS-universal-preview.dmg --version 0.2.8 --build-number 11 --preview
 ```
 
 The verifier mounts the image read-only and checks its checksum, metadata, source revision, dictionaries, license notices, installation shortcut, and both binary architectures. Distribution mode (without `--preview`) additionally requires Developer ID signing, hardened runtime, timestamps, stapled app/image tickets, and Gatekeeper acceptance. It never installs or launches the app and detaches the image after validation or failure. Use a checkout matching the build's source revision, or pass its checkout path with `--source-dir`.
@@ -31,20 +31,26 @@ With a Developer ID identity in the local keychain and credentials previously st
 ```sh
 CODE_SIGN_IDENTITY='Developer ID Application: Your Name (TEAMID)' \
 NOTARYTOOL_PROFILE='typeswitch-notary' \
-./scripts/build-release.sh 0.2.7 10
+./scripts/build-release.sh 0.2.8 11
 ```
 
 The script signs with hardened runtime and a secure timestamp, submits an app ZIP to Apple, staples and validates the app ticket, builds and signs the DMG, submits it, staples and validates its ticket, and checks Gatekeeper acceptance before writing the final DMG and checksum to `dist/`. Ticket retrieval errors during stapling or validation with stapler exit code 68 receive at most three attempts with 5 and 10 second delays. Other ticket errors stop immediately; notarization submissions are not retried automatically. Signature, ticket validation, and Gatekeeper checks remain mandatory. Failed checks stop packaging. Only this mode is suitable for a release asset. Build from the intended clean, reviewed commit; notarization uploads the built app and DMG to Apple and does not send user data.
 
 ## GitHub draft workflow
 
-The manually triggered **Prepare signed release** workflow runs tests, builds and notarizes the universal DMG, verifies its contents, and creates a **draft prerelease** with the DMG, checksum, and version-specific notes. It never runs on ordinary pushes and does not publish the draft. Run it on `main` with an unused `X.Y.Z` version and increasing numeric build number. Prepare `docs/releases/X.Y.Z.md` before dispatching. Existing tags and releases are refused by default to avoid attaching a different build to an existing version.
+The manually triggered **Prepare signed release** workflow runs tests, builds and notarizes the universal DMG, verifies its contents, and creates a **draft prerelease** with the DMG, checksum, signed appcast, and version-specific notes. It never runs on ordinary pushes and does not publish the draft. Run it on `main` with an unused `X.Y.Z` version and increasing numeric build number. Prepare `docs/releases/X.Y.Z.md` before dispatching. Existing tags and releases are refused by default to avoid attaching a different build to an existing version.
 
 For iteration before publication, explicitly select `update_draft` and increase the build number. This mode requires an existing unpublished draft and refuses any existing Git tag. It repeats those checks after notarization before replacing draft assets and updating the target commit and notes. Published releases cannot be updated through this workflow. Keep downloaded copies of earlier candidates if they are needed for comparison.
 
-Configure repository Actions secrets `MACOS_CERTIFICATE_P12_BASE64` (exported Developer ID Application certificate with its private key, base64 encoded), `MACOS_CERTIFICATE_PASSWORD`, `MACOS_SIGNING_IDENTITY` (full certificate name), `NOTARY_API_KEY_P8` (App Store Connect team API key contents), `NOTARY_API_KEY_ID`, and `NOTARY_API_ISSUER_ID`. Use a team API key authorized for notarization. Never commit credentials. The workflow imports them into a temporary keychain, stores a notarytool profile there, and removes the keychain and key file after the job, including failures.
+Configure the Sparkle update key as described below. Configure repository Actions secrets `MACOS_CERTIFICATE_P12_BASE64` (exported Developer ID Application certificate with its private key, base64 encoded), `MACOS_CERTIFICATE_PASSWORD`, `MACOS_SIGNING_IDENTITY` (full certificate name), `NOTARY_API_KEY_P8` (App Store Connect team API key contents), `NOTARY_API_KEY_ID`, and `NOTARY_API_ISSUER_ID`. Use a team API key authorized for notarization. Never commit credentials. The workflow imports them into a temporary keychain, stores a notarytool profile there, and removes the keychain and key file after the job, including failures.
 
 Before publishing the draft, download the assets through a browser on a clean Mac and verify Gatekeeper, drag-and-drop installation, permission onboarding, and the applicable [compatibility checks](compatibility.md). Test both supported processor architectures before claiming both were observed. Update `docs/installation.md`, README, changelog, and release notes to reflect actual publication and verification. The draft's source archive preserves the exact bundled dictionary data and transformation sources alongside their licenses. Publication is a separate maintainer action.
+
+## Stable in-app updates
+
+The release workflow uses the pinned Sparkle tools to sign the final stapled DMG, generate a one-item appcast and verify both signatures before attaching the assets to the draft. For local packaging, run `python3 scripts/prepare-appcast.py dist/KeymapShift-X.Y.Z-macOS-universal.dmg X.Y.Z BUILD` after DMG verification. The tool uses the local Sparkle Keychain account `keymapshift-release`. In Actions it reads `SPARKLE_PRIVATE_KEY` from the feed-preparation step. The corresponding public key lives in `scripts/lib/sparkle-public-key.txt`. Retain a secure backup of the signing key for future releases.
+
+Use a higher CFBundleVersion for every stable update. Publish the verified draft as a regular release and mark it **Latest**. GitHub then serves its signed `appcast.xml` at the permanent latest-release asset URL. Each feed points to the exact DMG under its version tag. Drafts and prereleases stay outside that channel. Keep the signed appcast attached to every subsequent latest release.
 
 ## Observed signing verification
 

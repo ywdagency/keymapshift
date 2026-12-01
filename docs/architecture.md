@@ -1,6 +1,6 @@
 # Architecture
 
-KeymapShift is a SwiftPM macOS 15+ application with an executable product target, a separate controlled test-host executable, and a test target. The app uses SwiftUI for settings and AppKit for its menu bar integration. It has no third-party Swift package dependencies.
+KeymapShift is a SwiftPM macOS 15+ application with an executable product target, a separate controlled test-host executable, and a test target. The app uses SwiftUI for settings and AppKit for its menu bar integration. Only distribution builds start the Sparkle updater, after acquiring the single-instance lock. The updater reads release metadata independently of keyboard monitoring, permissions, dictionaries, and diagnostics.
 
 ## Event and correction flow
 

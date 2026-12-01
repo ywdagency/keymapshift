@@ -87,6 +87,26 @@ class ReleaseImageContentsTests(unittest.TestCase):
     def test_accepts_complete_image(self):
         self.assertEqual(self.verify(), self.image / "KeymapShift.app")
 
+    def test_release_requires_pinned_update_key_and_signed_feed(self):
+        key = self.source / "scripts/lib/sparkle-public-key.txt"
+        key.parent.mkdir(parents=True)
+        key.write_text("test-public-key")
+        app = self.image / "KeymapShift.app"
+        settings = {
+            "SUFeedURL": "https://github.com/ywdagency/keymapshift/releases/latest/download/appcast.xml",
+            "SUPublicEDKey": "test-public-key",
+            "SURequireSignedFeed": True,
+            "SUVerifyUpdateBeforeExtraction": True,
+        }
+        self.info.write_bytes(plistlib.dumps(settings))
+        verifier.verify_update_configuration(app, self.source, False)
+        with self.assertRaises(verifier.VerificationError):
+            verifier.verify_update_configuration(app, self.source, True)
+        for key in settings:
+            with self.subTest(key=key), self.assertRaises(verifier.VerificationError):
+                self.info.write_bytes(plistlib.dumps({k: v for k, v in settings.items() if k != key}))
+                verifier.verify_update_configuration(app, self.source, False)
+
     def test_refuses_wrong_app_identity_version_or_build(self):
         for key in ("CFBundleIdentifier", "CFBundleName", "CFBundleDisplayName", "CFBundleShortVersionString", "CFBundleVersion"):
             with self.subTest(key=key), self.assertRaises(verifier.VerificationError):
