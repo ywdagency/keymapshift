@@ -145,7 +145,10 @@ final class StatusItemController: NSObject {
     }
 
     @objc private func openSettings() {
-        SettingsWindowPresenter.shared.show(appModel: appModel, coordinator: coordinator)
+        // Let AppKit finish dismissing the status menu before requesting focus.
+        DispatchQueue.main.async { [self] in
+            SettingsWindowPresenter.shared.show(appModel: appModel, coordinator: coordinator)
+        }
     }
 
     @objc private func learnLastWord() {
