@@ -5,6 +5,7 @@ import UniformTypeIdentifiers
 struct SettingsView: View {
     private enum Page: String, CaseIterable, Identifiable {
         case general
+        case languages
         case appLayouts
         case ignoredApps
         case exceptions
@@ -15,6 +16,7 @@ struct SettingsView: View {
         var title: String {
             switch self {
             case .general: "General"
+            case .languages: "Languages"
             case .appLayouts: "App Layouts"
             case .ignoredApps: "Ignored Apps"
             case .exceptions: "Exceptions"
@@ -25,6 +27,7 @@ struct SettingsView: View {
         var icon: String {
             switch self {
             case .general: "gearshape"
+            case .languages: "globe"
             case .appLayouts: "keyboard"
             case .ignoredApps: "nosign.app"
             case .exceptions: "text.badge.minus"
@@ -48,6 +51,8 @@ struct SettingsView: View {
             switch selectedPage ?? .general {
             case .general:
                 GeneralSettingsView(appModel: appModel, coordinator: coordinator)
+            case .languages:
+                LanguagesSettingsView(appModel: appModel, coordinator: coordinator)
             case .appLayouts:
                 AppLayoutsSettingsView(appModel: appModel, coordinator: coordinator)
             case .ignoredApps:
@@ -58,7 +63,7 @@ struct SettingsView: View {
                 AboutSettingsView()
             }
         }
-        .frame(width: 680, height: 440)
+        .frame(width: 680, height: 520)
     }
 }
 
@@ -146,8 +151,19 @@ private struct GeneralSettingsView: View {
                     .frame(width: 240, height: 28)
                 }
             }
+        }
+        .formStyle(.grouped)
+        .navigationTitle("General")
+    }
+}
 
-            Section("Languages") {
+private struct LanguagesSettingsView: View {
+    let appModel: AppModel
+    let coordinator: LayoutCoordinator
+
+    var body: some View {
+        Form {
+            Section {
                 if appModel.availableLayouts.count < 2 {
                     Text("Add at least two supported input sources in macOS Settings.")
                         .foregroundStyle(.secondary)
@@ -172,7 +188,7 @@ private struct GeneralSettingsView: View {
             }
         }
         .formStyle(.grouped)
-        .navigationTitle("General")
+        .navigationTitle("Languages")
     }
 }
 
