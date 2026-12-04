@@ -7,15 +7,15 @@ A native macOS menu bar utility that corrects words typed with the wrong keyboar
 > [!WARNING]
 > Automated tests cover the core logic and simulated text controls; the manual cross-app compatibility matrix is incomplete. Do not rely on it for important text.
 
-KeymapShift is the new name for TypeSwitch. Version **0.2.8 (build 11)** adds signed in-app updates from GitHub Releases.
+KeymapShift is the new name for TypeSwitch. Version **0.2.10 (build 13)** opens Settings in front on the first selection and fits General without vertical scrolling. Keyboard layout controls are in the Languages pane.
 
 ## Installation
 
-**[Download KeymapShift 0.2.8 for macOS](https://github.com/ywdagency/keymapshift/releases/download/v0.2.8/KeymapShift-0.2.8-macOS-universal.dmg)** — universal app for Apple silicon and Intel Macs running macOS 15 or newer.
+**[Download KeymapShift 0.2.10 for macOS](https://github.com/ywdagency/keymapshift/releases/download/v0.2.10/KeymapShift-0.2.10-macOS-universal.dmg)** — universal app for Apple silicon and Intel Macs running macOS 15 or newer.
 
-Quit any running copy of TypeSwitch or KeymapShift, open the DMG, and drag KeymapShift into Applications. Open the installed app and grant Accessibility if prompted. Existing release settings and dictionaries carry over. See the [release notes](https://github.com/ywdagency/keymapshift/releases/tag/v0.2.8), [SHA-256 checksum](https://github.com/ywdagency/keymapshift/releases/download/v0.2.8/KeymapShift-0.2.8-macOS-universal.dmg.sha256), and [installation guide](docs/installation.md).
+Quit any running copy of TypeSwitch or KeymapShift, open the DMG, and drag KeymapShift into Applications. Open the installed app and grant Accessibility if prompted. Existing release settings and dictionaries carry over. See the [release notes](https://github.com/ywdagency/keymapshift/releases/tag/v0.2.10), [SHA-256 checksum](https://github.com/ywdagency/keymapshift/releases/download/v0.2.10/KeymapShift-0.2.10-macOS-universal.dmg.sha256), and [installation guide](docs/installation.md).
 
-Versions through 0.2.7 require a manual update. Install 0.2.8 from its DMG once. After that, enable automatic updates when prompted or choose **Check for Updates…** in the menu bar.
+Versions through 0.2.7 require a manual update. Install the current version from its DMG once. After that, enable automatic updates when prompted or choose **Check for Updates…** in the menu bar.
 
 ## What it does
 

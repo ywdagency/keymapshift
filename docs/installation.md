@@ -2,7 +2,7 @@
 
 KeymapShift requires macOS 15 or newer. Release DMGs contain a universal app for Apple silicon and Intel Macs; Xcode and Python are not needed to run it.
 
-Use the signed, notarized `.dmg` from [GitHub Releases](https://github.com/ywdagency/keymapshift/releases). Open the disk image and drag **KeymapShift.app** onto **Applications**. Eject the image, then open KeymapShift from Applications. The app runs in the menu bar. Public release availability is recorded in the repository README; files marked `preview` are ad-hoc signed packaging checks rather than installation releases.
+Use the signed, notarized `.dmg` from [the latest GitHub release](https://github.com/ywdagency/keymapshift/releases/latest). Open the disk image and drag **KeymapShift.app** onto **Applications**. Eject the image, then open KeymapShift from Applications. The app runs in the menu bar. Public release availability is recorded in the repository README; files marked `preview` are ad-hoc signed packaging checks rather than installation releases.
 
 In KeymapShift, missing access opens a visual setup window. Click **Open System Settings**, then enable KeymapShift in **Accessibility** (called **Device Control and Data Access** on macOS 27). Only this permission is needed; Accessibility covers keyboard listening and posting as well as safe text correction. If KeymapShift is absent, choose **Can’t find KeymapShift?** to drag the app into the list or reveal it in Finder and add it with `+`. Access is checked every three seconds, on application activation, and after wake without prompting. Setup confirms completion only after keyboard monitoring starts. A restart may be required if macOS requests one. Older public builds request Input Monitoring and Accessibility separately.
 
