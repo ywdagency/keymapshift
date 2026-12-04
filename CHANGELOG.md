@@ -1,5 +1,9 @@
 # Changelog
 
+## KeymapShift 0.2.10
+
+Build 13 brings Settings to the front on the first selection from the menu bar. General fits without vertical scrolling, and the keyboard layout controls are in the Languages pane.
+
 ## KeymapShift 0.2.8
 
 Build 11 adds signed in-app updates from GitHub Releases. Users can enable hourly background checks and installation on quit, or update immediately from the menu bar. Install 0.2.8 manually when upgrading from an earlier version.
